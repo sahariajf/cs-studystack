@@ -1,0 +1,400 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =====================================================================
+// Enums
+// =====================================================================
+
+enum Role {
+  STUDENT
+  TRUSTED_CONTRIBUTOR
+  ADMIN
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum ResourceFormat {
+  VIDEO
+  ARTICLE
+  BOOK
+  TOOL
+  COURSE_LINK
+  OTHER
+}
+
+enum ResourceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ARCHIVED
+  FLAGGED
+}
+
+enum ReportReason {
+  BROKEN_LINK
+  OUTDATED
+  SPAM
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  RESOLVED
+  DISMISSED
+}
+
+enum NotificationType {
+  APPROVAL
+  REJECTION
+  ROLE_CHANGE
+  REPORT_UPDATE
+  BADGE
+  SYSTEM
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PointAction {
+  SUBMISSION_APPROVED
+  REVIEW_WRITTEN
+  REVIEW_MARKED_HELPFUL
+  REPORT_CONFIRMED
+}
+
+
+
+model User {
+  id                       String   @id @default(uuid()) @db.Uuid
+  email                    String   @unique
+  username                 String   @unique @db.VarChar(50)
+  passwordHash             String   @map("password_hash")
+  role                     Role     @default(STUDENT)
+  isSuspended              Boolean  @default(false) @map("is_suspended") // suspended users cannot log in
+  approvedSubmissionsCount Int      @default(0) @map("approved_submissions_count") // drives auto-promotion to TRUSTED_CONTRIBUTOR
+  createdAt                DateTime @default(now()) @map("created_at")
+  updatedAt                DateTime @updatedAt @map("updated_at")
+
+  passwordResetTokens PasswordResetToken[]
+  submittedResources  Resource[]           @relation("SubmittedResources")
+  reviewedResources   Resource[]           @relation("ReviewedResources")
+  suggestedTopics     Topic[]
+  reviews             Review[]
+  reviewVotes         ReviewVote[]
+  reports             Report[]
+  bookmarks           Bookmark[]
+  notifications       Notification[]
+  collections         Collection[]
+  collectionSaves     CollectionSave[]
+  progress            ResourceProgress[]
+  studyActivity       StudyActivity[]
+  pointsLedger        PointsLedger[]
+  badges              UserBadge[]
+
+  @@map("users")
+}
+
+// One-time password-reset codes. Only a hash of the code is stored.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  slug        String   @unique @db.VarChar(120)
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  topics    Topic[]
+  resources Resource[]
+
+  @@map("categories")
+}
+
+model Topic {
+  id            Int      @id @default(autoincrement())
+  name          String   @db.VarChar(100)
+  categoryId    Int      @map("category_id")
+  isApproved    Boolean  @default(false) @map("is_approved")
+  suggestedById String?  @map("suggested_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  suggestedBy User?      @relation(fields: [suggestedById], references: [id], onDelete: SetNull)
+  resources   Resource[]
+
+  @@unique([categoryId, name]) // no duplicate topic names inside one category
+  @@index([isApproved])
+  @@map("topics")
+}
+
+
+
+model Resource {
+  id              String         @id @default(uuid()) @db.Uuid
+  title           String         @db.VarChar(255)
+  url             String
+  summary         String?
+  difficulty      Difficulty
+  format          ResourceFormat
+  categoryId      Int            @map("category_id")
+  topicId         Int?           @map("topic_id")
+  submitterId     String?        @map("submitter_id") @db.Uuid
+  status          ResourceStatus @default(PENDING)
+  rejectionReason String?        @map("rejection_reason") @db.VarChar(255)
+
+  // Moderation
+  reviewedById String?   @map("reviewed_by_id") @db.Uuid
+  reviewedAt   DateTime? @map("reviewed_at")
+  reportCount  Int       @default(0) @map("report_count") // auto-flag at 3 reports
+
+  // Kept up to date when a review is added/changed, so lists can sort by rating cheaply
+  ratingAverage Float @default(0) @map("rating_average")
+  ratingCount   Int   @default(0) @map("rating_count")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  category   Category @relation(fields: [categoryId], references: [id])
+  topic      Topic?   @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  submitter  User?    @relation("SubmittedResources", fields: [submitterId], references: [id], onDelete: SetNull)
+  reviewedBy User?    @relation("ReviewedResources", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  reviews         Review[]
+  reports         Report[]
+  bookmarks       Bookmark[]
+  collectionItems CollectionItem[]
+  progress        ResourceProgress[]
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([topicId])
+  @@index([submitterId])
+  @@index([url]) // duplicate-link check on submit
+  @@map("resources")
+}
+
+
+model Review {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  resourceId   String   @map("resource_id") @db.Uuid
+  rating       Int      @db.SmallInt
+  content      String?
+  helpfulCount Int      @default(0) @map("helpful_count")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource     @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  votes    ReviewVote[]
+
+  @@unique([userId, resourceId])
+  @@index([resourceId])
+  @@map("reviews")
+}
+
+// "Helpful" votes on reviews — one per user per review.
+model ReviewVote {
+  reviewId  String   @map("review_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, userId])
+  @@map("review_votes")
+}
+
+model Report {
+  id           String       @id @default(uuid()) @db.Uuid
+  userId       String       @map("user_id") @db.Uuid
+  resourceId   String       @map("resource_id") @db.Uuid
+  reason       ReportReason
+  customReason String?      @map("custom_reason") @db.VarChar(255)
+  status       ReportStatus @default(PENDING)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  resolvedAt   DateTime?    @map("resolved_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId, reason]) // same user cannot spam the same reason
+  @@index([status])
+  @@map("reports")
+}
+
+
+model Bookmark {
+  userId     String   @map("user_id") @db.Uuid
+  resourceId String   @map("resource_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, resourceId])
+  @@map("bookmarks")
+}
+
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  recipientId String           @map("recipient_id") @db.Uuid
+  type        NotificationType
+  message     String
+  link        String? // where clicking the notification goes, e.g. /resources/<id>
+  isRead      Boolean          @default(false) @map("is_read")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  recipient User @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead])
+  @@map("notifications")
+}
+
+
+
+model Collection {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @map("owner_id") @db.Uuid
+  title       String   @db.VarChar(120)
+  description String?
+  isPublic    Boolean  @default(false) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  owner User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items CollectionItem[]
+  saves CollectionSave[]
+
+  @@index([ownerId])
+  @@index([isPublic])
+  @@map("collections")
+}
+
+model CollectionItem {
+  collectionId String   @map("collection_id") @db.Uuid
+  resourceId   String   @map("resource_id") @db.Uuid
+  position     Int // order inside the collection
+  addedAt      DateTime @default(now()) @map("added_at")
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  resource   Resource   @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, resourceId])
+  @@map("collection_items")
+}
+
+// A student saving someone else's public collection (powers "Popular Collections").
+model CollectionSave {
+  userId       String   @map("user_id") @db.Uuid
+  collectionId String   @map("collection_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, collectionId])
+  @@map("collection_saves")
+}
+
+
+model ResourceProgress {
+  userId      String         @map("user_id") @db.Uuid
+  resourceId  String         @map("resource_id") @db.Uuid
+  status      ProgressStatus @default(NOT_STARTED)
+  completedAt DateTime?      @map("completed_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, resourceId])
+  @@index([userId, status])
+  @@map("resource_progress")
+}
+
+// One row per user per day they studied — feeds the heatmap and the streak.
+model StudyActivity {
+  userId       String   @map("user_id") @db.Uuid
+  day          DateTime @db.Date
+  actionsCount Int      @default(1) @map("actions_count")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("study_activity")
+}
+
+
+
+// Every point ever given. Leaderboards are sums over this table.
+// The unique key stops the same action being rewarded twice (e.g. double-click on Approve).
+model PointsLedger {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  action    PointAction
+  points    Int
+  refId     String      @map("ref_id") @db.Uuid // the resource / review / report that earned the points
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, action, refId])
+  @@index([createdAt]) // weekly leaderboard
+  @@map("points_ledger")
+}
+
+// The list of badges that exist. New badges are added as rows (seed data), no migration needed.
+model Badge {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(50) // used in code to award it, e.g. "FIRST_SUBMISSION"
+  name        String   @db.VarChar(80) // shown on profiles, e.g. "First Submission"
+  description String
+  icon        String   @db.VarChar(50) // lucide-react icon name, e.g. "Award"
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  awards UserBadge[]
+
+  @@map("badges")
+}
+
+// Which user earned which badge, and when.
+model UserBadge {
+  userId   String   @map("user_id") @db.Uuid
+  badgeId  Int      @map("badge_id")
+  earnedAt DateTime @default(now()) @map("earned_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, badgeId])
+  @@map("user_badges")
+}
