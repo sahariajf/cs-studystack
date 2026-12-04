@@ -13,7 +13,7 @@ export default async function AdminCategoriesPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold tracking-tight">Categories</h1>
+      <h1 className="text-3xl font-display font-normal tracking-wide">Categories</h1>
       <p className="mt-1 text-text-muted">
         {categories.length} categor{categories.length === 1 ? "y" : "ies"} and their topics.
       </p>

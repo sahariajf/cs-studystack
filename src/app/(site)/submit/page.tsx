@@ -13,7 +13,7 @@ export default async function SubmitPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Share a resource</h1>
+      <h1 className="text-3xl font-display font-normal tracking-wide">Share a resource</h1>
       <p className="mt-1 text-text-muted">
         Found something that helped you learn? Share it with other students.
       </p>

@@ -51,7 +51,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1 basis-72">
             <VisibilityBadge isPublic={collection.isPublic} />
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-balance">{collection.title}</h1>
+            <h1 className="mt-3 text-3xl font-display font-normal tracking-wide text-balance">{collection.title}</h1>
             {collection.description && (
               <p className="mt-2 max-w-3xl text-text-muted">{collection.description}</p>
             )}

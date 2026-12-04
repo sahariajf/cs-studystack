@@ -42,7 +42,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
               Every resource checked by an admin
             </span>
-            <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-balance sm:text-6xl">
+            <h1 className="mt-6 text-4xl font-display font-normal tracking-wide text-balance sm:text-6xl">
               The CS resources worth your time, <span className="text-primary">in one stack.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-pretty text-text-muted">

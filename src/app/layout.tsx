@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Poppins } from "next/font/google";
+import { Geist_Mono, Noto_Serif_Ethiopic } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-// Poppins is not a variable font, so list every weight the UI uses.
-const poppins = Poppins({
+// Body font for the whole site: Noto Serif Ethiopic, condensed. It is a variable font, so one file
+// covers every weight; the width axis lets <body> use the condensed width (font-stretch-condensed).
+// Page titles and the main nav use Norwester instead (font-display).
+const notoSerif = Noto_Serif_Ethiopic({
   variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  axes: ["wdth"],
+  display: "swap",
+});
+
+// Norwester (SIL Open Font License, see src/fonts/norwester-LICENSE.txt): page titles and the main nav.
+const norwester = localFont({
+  src: "../fonts/norwester.woff2",
+  variable: "--font-norwester",
+  weight: "400",
   display: "swap",
 });
 
@@ -29,9 +40,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${notoSerif.variable} ${norwester.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans">
+      <body className="flex min-h-full flex-col font-sans font-stretch-condensed">
         {children}
         <Toaster position="top-center" richColors closeButton />
       </body>

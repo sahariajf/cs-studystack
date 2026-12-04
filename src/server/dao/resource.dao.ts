@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Difficulty, ResourceFormat, ResourceStatus } from "@/generated/prisma/enums";
-import type { ResourceCardData } from "@/types/resource";
+import type { ResourceCardData, SearchSuggestions } from "@/types/resource";
 import type { ResourceSort } from "@/lib/validation/resource";
 
 /**
@@ -58,6 +58,8 @@ export interface ResourceDao {
   listApproved(params: ResourceListParams): Promise<{ items: ResourceCardData[]; total: number }>;
   latestApproved(take: number): Promise<ResourceCardData[]>;
   topRatedApproved(take: number): Promise<ResourceCardData[]>;
+  /** Approved resources whose title contains the text (any case), most reviewed first. */
+  suggestApproved(q: string, take: number): Promise<SearchSuggestions["resources"]>;
   findStatus(id: string): Promise<ResourceStatus | null>;
   /** PENDING or APPROVED resources whose link starts with this origin (for the duplicate check). */
   findActiveUrlsByOrigin(origin: string): Promise<{ id: string; url: string }[]>;
@@ -108,6 +110,15 @@ class PrismaResourceDao implements ResourceDao {
       where: { status: "APPROVED", ratingCount: { gte: 1 } },
       select: resourceCardSelect,
       orderBy: ORDER_BY["top-rated"],
+      take,
+    });
+  }
+
+  suggestApproved(q: string, take: number) {
+    return prisma.resource.findMany({
+      where: { status: "APPROVED", title: { contains: q, mode: "insensitive" } },
+      select: { id: true, title: true, url: true, format: true, category: { select: { name: true } } },
+      orderBy: [{ ratingCount: "desc" }, { createdAt: "desc" }, { id: "asc" }],
       take,
     });
   }

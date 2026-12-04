@@ -19,6 +19,7 @@
   --primary-soft: #d8e3e7;
   --primary-mist: #a6c3ce;
   --sage: #b8d4c2;
+  --brand: #12676a; /* the teal of the logo picture (laptop and "Study Stack") */
 
   /* Text & lines */
   --text-main: #0f172a;
@@ -46,6 +47,7 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-mist: var(--primary-mist);
   --color-sage: var(--sage);
+  --color-brand: var(--brand);
 
   --color-text-main: var(--text-main);
   --color-text-muted: var(--text-muted);
@@ -60,6 +62,8 @@
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
+  /* Page titles and the main nav (Norwester has one weight, so use font-normal with it). */
+  --font-display: var(--font-norwester), var(--font-body), ui-sans-serif, sans-serif;
 }
 
 body {

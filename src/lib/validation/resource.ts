@@ -24,6 +24,11 @@ export const listResourcesQuery = z.object({
 
 export type ListResourcesQuery = z.infer<typeof listResourcesQuery>;
 
+/** GET /api/resources/suggest?q= (home page search box). Blank or too long gives no suggestions. */
+export const suggestQuery = z.object({
+  q: z.string().trim().max(100).catch(""),
+});
+
 /** A public web link (http or https only). */
 export const urlRule = z
   .string({ error: "Enter the link." })

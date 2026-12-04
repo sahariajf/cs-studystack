@@ -21,7 +21,7 @@ export default async function CollectionsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-14 px-4 py-10 sm:px-6 lg:px-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Collections</h1>
+        <h1 className="text-3xl font-display font-normal tracking-wide">Collections</h1>
         <p className="mt-1 text-text-muted">Study playlists: resources grouped in the order to learn them.</p>
       </div>
 

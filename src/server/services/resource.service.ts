@@ -4,7 +4,7 @@ import { resourceDao, type ResourceDao } from "@/server/dao/resource.dao";
 import { categoryDao, type CategoryDao } from "@/server/dao/category.dao";
 import type { PublicUser } from "@/server/dao/user.dao";
 import type { CreateResourceInput, ListResourcesQuery } from "@/lib/validation/resource";
-import type { ResourceCardData, ResourcePage } from "@/types/resource";
+import type { ResourceCardData, ResourcePage, SearchSuggestions } from "@/types/resource";
 import { normalizeUrl } from "@/lib/url";
 
 export const RESOURCES_PAGE_SIZE = 12;
@@ -43,6 +43,23 @@ export class ResourceService {
   /** Best rated first; resources without any rating are left out. */
   topRated(n: number): Promise<ResourceCardData[]> {
     return this.resources.topRatedApproved(n);
+  }
+
+  /** Up to 6 resources and 3 categories whose name contains the text. Under 2 letters gives nothing. */
+  async suggest(q: string): Promise<SearchSuggestions> {
+    if (q.length < 2) return { resources: [], categories: [] };
+    const needle = q.toLowerCase();
+    const [resources, categories] = await Promise.all([
+      this.resources.suggestApproved(q, 6),
+      this.categories.listWithApprovedCounts(),
+    ]);
+    return {
+      resources,
+      categories: categories
+        .filter((c) => c.name.toLowerCase().includes(needle))
+        .slice(0, 3)
+        .map(({ name, slug, resourceCount }) => ({ name, slug, resourceCount })),
+    };
   }
 
   /** True when a PENDING or APPROVED resource already has this link (after normalising both). */

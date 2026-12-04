@@ -27,3 +27,9 @@ export interface ResourcePage {
   page: number;
   pageCount: number;
 }
+
+/** Search-as-you-type suggestions for the home page (GET /api/resources/suggest). */
+export interface SearchSuggestions {
+  resources: { id: string; title: string; url: string; format: ResourceFormat; category: { name: string } }[];
+  categories: { name: string; slug: string; resourceCount: number }[];
+}

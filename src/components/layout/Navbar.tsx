@@ -97,7 +97,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-[15px] font-medium whitespace-nowrap transition-colors lg:px-3.5",
+                    "relative flex items-center gap-1.5 rounded-lg px-3 py-2 font-display text-[16px] font-normal tracking-wide whitespace-nowrap transition-colors lg:px-3.5",
                     active
                       ? "bg-primary-soft text-primary-deep"
                       : "text-text-muted hover:bg-primary-soft/60 hover:text-primary-deep",
@@ -165,7 +165,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-1 pt-2 pb-1.5 text-[11px] font-semibold transition-colors",
+                    "flex min-h-14 flex-col items-center justify-center gap-1 pt-2 pb-1.5 font-display text-[12px] font-normal tracking-wide transition-colors",
                     active ? "text-primary-deep" : "text-text-muted hover:text-primary",
                   )}
                 >
