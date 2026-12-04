@@ -43,7 +43,7 @@ export function CategoryDialog({ ref }: { ref: React.Ref<CategoryDialogHandle> }
       setNameError(undefined);
       dialogRef.current?.showModal();
       // React's autoFocus only runs on mount, so focus the first field each time it opens.
-      requestAnimationFrame(() => formRef.current?.querySelector("input")?.focus());
+      formRef.current?.querySelector("input")?.focus();
     },
   }));
 

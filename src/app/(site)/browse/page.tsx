@@ -4,6 +4,9 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { listResourcesQuery } from "@/lib/validation/resource";
 import { resourceService } from "@/server/services/resource.service";
 import { categoryService } from "@/server/services/category.service";
+import { collectionService } from "@/server/services/collection.service";
+import { getCurrentUser } from "@/server/auth/session";
+import { AddToCollection } from "@/components/resources/AddToCollection";
 import { ResourceGrid } from "@/components/resources/ResourceGrid";
 import { DIFFICULTY_LABEL, FORMAT_LABEL } from "@/components/resources/labels";
 import { buttonClasses } from "@/components/ui/button";
@@ -31,6 +34,11 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
   const effective = { ...query, category: category?.slug, topic: topic?.id };
 
   const result = await resourceService.listApproved(effective);
+  // Loaded once for the whole page, not once per card.
+  const picker = await collectionService.pickerFor(
+    await getCurrentUser(),
+    result.items.map((r) => r.id),
+  );
 
   /** The current URL with some parameters changed (undefined removes one). Always back to page 1 unless set. */
   const hrefWith = (changes: Record<string, string | number | undefined>) => {
@@ -155,6 +163,9 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
           <div className="mt-5">
             <ResourceGrid
               resources={result.items}
+              renderActions={(r) => (
+                <AddToCollection resourceId={r.id} resourceTitle={r.title} collections={picker} />
+              )}
               emptyText="No resources match. Try fewer filters, or share one."
               emptyAction={{ href: "/submit", label: "Share a resource" }}
             />

@@ -4,6 +4,10 @@ import { buttonClasses } from "@/components/ui/button";
 import { FadeIn } from "@/components/ui/motion";
 import { categoryService } from "@/server/services/category.service";
 import { resourceService } from "@/server/services/resource.service";
+import { collectionService } from "@/server/services/collection.service";
+import { getCurrentUser } from "@/server/auth/session";
+import { AddToCollection } from "@/components/resources/AddToCollection";
+import type { ResourceCardData } from "@/types/resource";
 import { CategoryIcon } from "@/components/resources/CategoryIcon";
 import { ResourceGrid } from "@/components/resources/ResourceGrid";
 import { WelcomeToast } from "./WelcomeToast";
@@ -16,6 +20,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     resourceService.latest(6),
     resourceService.topRated(6),
   ]);
+  // Loaded once for both lists, not once per card.
+  const picker = await collectionService.pickerFor(
+    await getCurrentUser(),
+    [...latest, ...topRated].map((r) => r.id),
+  );
+  const addToCollection = (r: ResourceCardData) => (
+    <AddToCollection resourceId={r.id} resourceTitle={r.title} collections={picker} />
+  );
 
   return (
     <>
@@ -134,7 +146,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
         <section aria-labelledby="latest-heading">
           <SectionHeader id="latest-heading" title="Recently added" href="/browse" linkText="See all" />
-          <ResourceGrid resources={latest} emptyText="Nothing has been shared yet." />
+          <ResourceGrid resources={latest} renderActions={addToCollection} emptyText="Nothing has been shared yet." />
         </section>
 
         <section aria-labelledby="top-heading">
@@ -146,6 +158,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           />
           <ResourceGrid
             resources={topRated}
+            renderActions={addToCollection}
             emptyText="No ratings yet. Open a resource and be the first to rate it."
             emptyAction={{ href: "/browse", label: "Browse resources" }}
           />
