@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CS StudyStack
 
-## Getting Started
+A full-stack Next.js + TypeScript rebuild of the CS Learning Resource Portal: a place where computer
+science students find, rate and share free learning resources, checked by admins before they go live.
 
-First, run the development server:
+**Course:** CSE 0610 3250 (3Y2S) · **Group 05** · Shahjalal University of Science and Technology
+
+| Member | Module |
+|---|---|
+| MD Sahariaj Hosen (2022331074) | Foundation, authentication & security, admin user management |
+| Neelima Mustak Richi (2022331078) | Resources, search, submission, categories & topics + Collections |
+| Pritom Roy (2022331044) | Student dashboard, bookmarks, notifications + Progress tracker |
+| Mahi A Rashed Mashfik (2022331062) | Moderation, resource details, reviews, reports + Leaderboard & badges |
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Prisma 7 with
+`@prisma/adapter-pg` · PostgreSQL on Neon · Auth.js v5 (email + password) · argon2 · zod ·
+lucide-react · motion · sonner
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/sahariajf/cs-studystack.git
+cd cs-studystack
+npm install            # also runs `prisma generate`
+cp .env.example .env   # then fill in the values (ask Sahariaj for the Neon URLs)
+npm run dev            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Useful scripts:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build (run before opening a PR) |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript checks |
+| `npm run format` | Format all files with Prettier |
+| `npm run db:migrate -- --name <what-changed>` | Create + apply a migration after editing `prisma/schema.prisma` |
+| `npm run db:seed` | Load starter data (admin + demo student from `.env`, categories, topics, badges) |
+| `npm run db:studio` | Browse the database in Prisma Studio |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> The Neon database is shared. Only one person should run a migration at a time, and the
+> migration folder must be committed together with the schema change.
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+├── app/
+│   ├── (auth)/          login, register (+ their server actions)
+│   ├── (site)/          public + student pages: top bar, mobile bottom bar, footer
+│   ├── (admin)/admin/   admin panel with its own dark sidebar
+│   └── api/             route handlers = controllers (return ok() / fail())
+├── server/              server-only code
+│   ├── dao/             data access: an interface + a Prisma implementation per aggregate
+│   ├── services/        business rules (throw AppError for expected failures)
+│   ├── auth/session.ts  getCurrentUser(), requireUser(), requireAdmin(), authorizeApi()
+│   ├── db.ts            the one Prisma client
+│   └── handle-error.ts  turns any error in a route into the standard response
+├── lib/                 code shared by server and browser (zod schemas, apiFetch, cn)
+├── components/          shared UI (ui/, layout/, brand/)
+├── auth.ts, auth.config.ts   Auth.js setup
+└── proxy.ts             fast login redirects (Next 16's replacement for middleware)
+prisma/                  schema.prisma, migrations/, seed.ts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Team rules
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Layers:** route handler / server action → service → DAO → database. Never skip a layer:
+   no Prisma calls in routes or pages-with-logic, no business rules in DAOs.
+2. **Validate input with zod** at the boundary (`src/lib/validation/…`).
+3. **API responses** always use `ok(data)` / `fail(message, status)` from `@/lib/api-response`,
+   shape `{ success, data }` or `{ success, error }`. In client components call the API with
+   `apiFetch()` from `@/lib/api-client`, never raw `fetch`.
+4. **Auth:** the logged-in user always comes from the server session, never from a header or
+   localStorage.
+   - Pages / server actions: `const user = await requireUser()` or `await requireAdmin()`
+   - API routes: `const { user, response } = await authorizeApi({ admin: true }); if (!user) return response;`
+5. **Colours:** only the palette classes from `src/app/globals.css`, e.g. `bg-canvas`,
+   `bg-surface`, `bg-primary`, `hover:bg-primary-hover`, `text-text-main`, `text-text-muted`,
+   `border-line`, `bg-primary-soft`, `bg-sage`, and the status colours `bg-approved`,
+   `bg-pending`, `bg-rejected` (+ `-soft` versions). No raw hex codes or default Tailwind colours.
+6. **UI building blocks:** `Button` / `buttonClasses`, `Field`, `PasswordField`, `SubmitButton`,
+   `FormMessage` (`src/components/ui`). Icons from `lucide-react`.
+7. **Git:** never commit to `main`. Branch `feature/<name>` → Pull Request → one teammate reviews
+   → merge. Commit under your own name (commits are evidence in the progress reports).
+   Never commit `.env`.
 
-## Deploy on Vercel
+## Accounts for local testing
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`npm run db:seed` creates two demo accounts (values from `.env`):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@studystack.test` | `admin123` |
+| Student | `student@studystack.test` | `student123` |
+
+These passwords are deliberately easy because this is a demo project. Change them in `.env` and
+re-run the seed before the site is public. New users can also register at `/register`.

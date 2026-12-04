@@ -1,26 +1,125 @@
 @import "tailwindcss";
 
+/*
+ * CS StudyStack colour palette — taken from the previous CS Learning Portal
+ * (cream + teal + sage). Team rule: use these classes (bg-primary, text-text-muted,
+ * border-line, bg-pending …) instead of raw hex codes or default Tailwind colours.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Backgrounds */
+  --canvas: #f8f6f2; /* page background (cream) */
+  --surface: #ffffff; /* cards, inputs */
+  --surface-muted: #f1f5f5; /* subtle panels, table header */
+
+  /* Brand (teal) */
+  --primary: #517a8c;
+  --primary-hover: #3d5a6b;
+  --primary-strong: #385361;
+  --primary-deep: #2c424d;
+  --primary-soft: #d8e3e7;
+  --primary-mist: #a6c3ce;
+  --sage: #b8d4c2;
+
+  /* Text & lines */
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --line: #dfe7e9;
+
+  /* Status */
+  --status-approved: #10b981;
+  --status-approved-soft: #d1fae5;
+  --status-pending: #f59e0b;
+  --status-pending-soft: #fef3c7;
+  --status-rejected: #ef4444;
+  --status-rejected-soft: #fee2e2;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-deep: var(--primary-deep);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-mist: var(--primary-mist);
+  --color-sage: var(--sage);
+
+  --color-text-main: var(--text-main);
+  --color-text-muted: var(--text-muted);
+  --color-line: var(--line);
+
+  --color-approved: var(--status-approved);
+  --color-approved-soft: var(--status-approved-soft);
+  --color-pending: var(--status-pending);
+  --color-pending-soft: var(--status-pending-soft);
+  --color-rejected: var(--status-rejected);
+  --color-rejected-soft: var(--status-rejected-soft);
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background: var(--canvas);
+  color: var(--text-main);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Brand stripe: thin line on top of the app bar and the footer */
+.brand-gradient {
+  background-image: linear-gradient(120deg, var(--primary-deep) 0%, var(--primary) 55%, var(--sage) 100%);
+}
+
+/*
+ * Faint square grid used behind the hero, login page and footer.
+ * Fades out top-to-bottom with a straight (linear) mask: no circular gradients anywhere.
+ */
+.tech-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--primary) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 9%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+}
+
+/* Modal dialogs: scrolling inside or over the backdrop must not scroll the page behind */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Visible keyboard focus everywhere, in the brand colour */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Hides content visually but keeps it for screen readers */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Form fields show their error only after the user has interacted (:user-invalid) */
+.field-error {
+  display: none;
+}
+:is(input, select, textarea):user-invalid ~ .field-error,
+.field-error[data-show="true"] {
+  display: block;
+}
+:is(input, select, textarea):user-invalid {
+  border-color: var(--status-rejected);
 }
