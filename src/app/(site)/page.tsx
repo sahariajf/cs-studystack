@@ -1,15 +1,21 @@
 import Link from "next/link";
-import { BookOpenCheck, FolderHeart, Search, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, BookOpenCheck, FolderHeart, Search, ShieldCheck, Users } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { FadeIn } from "@/components/ui/motion";
+import { categoryService } from "@/server/services/category.service";
+import { resourceService } from "@/server/services/resource.service";
+import { CategoryIcon } from "@/components/resources/CategoryIcon";
+import { ResourceGrid } from "@/components/resources/ResourceGrid";
 import { WelcomeToast } from "./WelcomeToast";
 
-/**
- * Home page shell (hero + highlights).
- * Neelima adds the category grid, stats and resource sections below the hero.
- */
+/** Home page: hero, highlights, then categories and the newest and best rated resources. */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const { welcome } = await searchParams;
+  const [categories, latest, topRated] = await Promise.all([
+    categoryService.listWithCounts(),
+    resourceService.latest(6),
+    resourceService.topRated(6),
+  ]);
 
   return (
     <>
@@ -73,7 +79,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </div>
       </section>
 
-      <section aria-label="Why CS StudyStack" className="mx-auto grid max-w-7xl gap-4 px-4 pb-24 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+      <section aria-label="Why CS StudyStack" className="mx-auto grid max-w-7xl gap-4 px-4 pb-16 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         {[
           { icon: ShieldCheck, title: "Checked by admins", text: "Every link is reviewed before it goes live." },
           { icon: Users, title: "Rated by students", text: "Star ratings and reviews show what really helps." },
@@ -89,6 +95,90 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
         ))}
       </section>
+
+      <div className="mx-auto max-w-7xl space-y-16 px-4 pb-24 sm:px-6">
+        <section aria-labelledby="categories-heading">
+          <SectionHeader
+            id="categories-heading"
+            title="Explore by category"
+            href="/browse"
+            linkText="Browse all"
+          />
+          {categories.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-line bg-surface px-6 py-10 text-center text-text-muted">
+              No categories yet.
+            </p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/browse?category=${c.slug}`}
+                    className="flex h-full flex-col items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary-mist hover:shadow-md motion-reduce:hover:translate-y-0"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-deep">
+                      <CategoryIcon slug={c.slug} className="size-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm leading-snug font-semibold sm:text-base">{c.name}</span>
+                      <span className="mt-0.5 block text-sm text-text-muted">
+                        {c.resourceCount} resource{c.resourceCount === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="latest-heading">
+          <SectionHeader id="latest-heading" title="Recently added" href="/browse" linkText="See all" />
+          <ResourceGrid resources={latest} emptyText="Nothing has been shared yet." />
+        </section>
+
+        <section aria-labelledby="top-heading">
+          <SectionHeader
+            id="top-heading"
+            title="Top rated"
+            href="/browse?sort=top-rated"
+            linkText="See all"
+          />
+          <ResourceGrid
+            resources={topRated}
+            emptyText="No ratings yet. Open a resource and be the first to rate it."
+            emptyAction={{ href: "/browse", label: "Browse resources" }}
+          />
+        </section>
+      </div>
     </>
+  );
+}
+
+function SectionHeader({
+  id,
+  title,
+  href,
+  linkText,
+}: {
+  id: string;
+  title: string;
+  href: string;
+  linkText: string;
+}) {
+  return (
+    <div className="mb-5 flex items-end justify-between gap-4">
+      <h2 id={id} className="text-2xl font-bold tracking-tight">
+        {title}
+      </h2>
+      <Link
+        href={href}
+        className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+      >
+        {linkText}
+        <span className="visually-hidden"> ({title.toLowerCase()})</span>
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </Link>
+    </div>
   );
 }
