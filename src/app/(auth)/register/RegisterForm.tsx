@@ -13,7 +13,7 @@ export function RegisterForm() {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold tracking-tight">Create your account</h1>
+      <h1 className="text-3xl font-display font-normal tracking-wide">Create your account</h1>
       <p className="mt-1.5 text-text-muted">It is free and takes less than a minute.</p>
 
       <form ref={formRef} action={formAction} className="mt-8 space-y-4">

@@ -13,7 +13,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Account settings</h1>
+      <h1 className="text-3xl font-display font-normal tracking-wide">Account settings</h1>
       <p className="mt-1 text-text-muted">Your profile and password.</p>
 
       <section aria-labelledby="profile-heading" className="mt-8 rounded-2xl border border-line bg-surface p-6 shadow-xs">

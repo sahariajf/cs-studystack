@@ -18,7 +18,7 @@ export default async function AdminOverviewPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
+      <h1 className="text-3xl font-display font-normal tracking-wide">Overview</h1>
       <p className="mt-1 text-text-muted">What needs your attention today.</p>
 
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

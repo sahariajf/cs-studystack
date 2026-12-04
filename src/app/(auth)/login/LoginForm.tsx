@@ -13,7 +13,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold tracking-tight">Welcome back</h1>
+      <h1 className="text-3xl font-display font-normal tracking-wide">Welcome back</h1>
       <p className="mt-1.5 text-text-muted">Log in to continue learning.</p>
 
       <form ref={formRef} action={formAction} className="mt-8 space-y-4">
