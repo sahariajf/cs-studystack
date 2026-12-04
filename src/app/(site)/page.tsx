@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpenCheck, FolderHeart, Search, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, BookOpenCheck, FolderHeart, ShieldCheck, Users } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { FadeIn } from "@/components/ui/motion";
 import { categoryService } from "@/server/services/category.service";
@@ -11,6 +11,7 @@ import type { ResourceCardData } from "@/types/resource";
 import { CategoryIcon } from "@/components/resources/CategoryIcon";
 import { ResourceGrid } from "@/components/resources/ResourceGrid";
 import { WelcomeToast } from "./WelcomeToast";
+import { HomeSearch } from "./HomeSearch";
 
 /** Home page: hero, highlights, then categories and the newest and best rated resources. */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
@@ -50,34 +51,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             </p>
           </FadeIn>
 
-          <FadeIn delay={0.1} className="mx-auto mt-10 max-w-2xl">
-            <form
-              action="/browse"
-              method="get"
-              role="search"
-              aria-label="Search resources"
-              className="flex items-center gap-2 rounded-2xl border border-line bg-surface p-2 shadow-lg shadow-primary-deep/5 focus-within:border-primary"
-            >
-              <Search className="ml-2 size-5 shrink-0 text-primary" aria-hidden="true" />
-              <label htmlFor="home-search" className="visually-hidden">
-                Search resources
-              </label>
-              <input
-                id="home-search"
-                name="q"
-                type="search"
-                autoComplete="off"
-                enterKeyHint="search"
-                placeholder="Search tutorials, videos, courses…"
-                className="h-11 min-w-0 flex-1 bg-transparent px-1 text-base text-text-main placeholder:text-text-muted/80 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="inline-flex h-11 shrink-0 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-surface shadow-sm transition-colors hover:bg-primary-hover"
-              >
-                Search
-              </button>
-            </form>
+          <FadeIn delay={0.1} className="relative z-20 mx-auto mt-10 max-w-2xl">
+            <HomeSearch />
           </FadeIn>
 
           <FadeIn delay={0.2} className="mt-6 flex flex-wrap items-center justify-center gap-3">

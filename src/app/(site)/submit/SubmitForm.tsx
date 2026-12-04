@@ -160,7 +160,7 @@ export function SubmitForm({ categories }: { categories: CategoryOption[] }) {
               required
               value={categoryId}
               onChange={(e) => changeCategory(e.target.value)}
-              className={cn(controlClass, "h-12")}
+              className={cn(controlClass, "h-12 pr-10 select-chevron")}
             >
               <option value="">Choose a category</option>
               {categories.map((c) => (
@@ -180,7 +180,7 @@ export function SubmitForm({ categories }: { categories: CategoryOption[] }) {
               name="topicId"
               disabled={!category || loadingTopics}
               aria-busy={loadingTopics || undefined}
-              className={cn(controlClass, "h-12 disabled:opacity-60")}
+              className={cn(controlClass, "h-12 pr-10 select-chevron disabled:opacity-60")}
             >
               <option value="">
                 {!category
@@ -237,7 +237,7 @@ export function SubmitForm({ categories }: { categories: CategoryOption[] }) {
             name="format"
             required
             defaultValue="ARTICLE"
-            className={cn(controlClass, "h-12 sm:w-1/2")}
+            className={cn(controlClass, "h-12 pr-10 select-chevron sm:w-1/2")}
           >
             {FORMATS.map((f) => (
               <option key={f} value={f}>

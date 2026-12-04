@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { BadgeCheck, Layers, PlayCircle, Star } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import Link from "next/link";
+import { LogoFull } from "@/components/brand/Logo";
 import { FadeIn } from "@/components/ui/motion";
 
 export interface Perk {
@@ -81,9 +82,9 @@ export function AuthShell({
 
         <section className="flex w-full items-center justify-center px-3 py-8 sm:px-8 md:w-1/2 md:py-10">
           <div className="w-full max-w-sm">
-            <div className="mb-8 hidden md:block">
-              <Logo />
-            </div>
+            <Link href="/" aria-label="CS StudyStack home" className="mx-auto mb-6 hidden w-fit rounded-lg md:block">
+              <LogoFull className="w-40" />
+            </Link>
             {children}
           </div>
         </section>

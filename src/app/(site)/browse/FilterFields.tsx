@@ -25,7 +25,7 @@ interface Props {
 
 const labelClass = "text-xs font-bold tracking-wide text-text-muted uppercase";
 const selectClass =
-  "mt-1.5 block h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-text-main focus:border-primary focus:ring-2 focus:ring-primary-soft focus:outline-none";
+  "mt-1.5 block h-11 w-full rounded-xl border border-line bg-surface px-3 pr-10 select-chevron text-sm text-text-main focus:border-primary focus:ring-2 focus:ring-primary-soft focus:outline-none";
 
 /**
  * The browse filters. Plain named fields inside a GET form, so the URL holds every filter.
