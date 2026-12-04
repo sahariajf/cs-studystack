@@ -2,7 +2,8 @@ import "server-only";
 import { AppError } from "@/server/errors";
 import { userDao, type PublicUser, type UserDao } from "@/server/dao/user.dao";
 import type { Role } from "@/generated/prisma/enums";
-import type { ListUsersQuery } from "@/lib/validation/user";
+import type { CreateUserInput, ListUsersQuery } from "@/lib/validation/user";
+import { hashPassword } from "@/server/password";
 
 export const USERS_PAGE_SIZE = 20;
 
@@ -27,6 +28,15 @@ export class UserService {
 
   countByRole() {
     return this.users.countByRole();
+  }
+
+  /** An admin adds an account directly (e.g. a teacher or a new team member). */
+  async createUser(input: CreateUserInput): Promise<PublicUser> {
+    if (await this.users.emailExists(input.email)) {
+      throw new AppError("An account with this email already exists.", 409);
+    }
+    const passwordHash = await hashPassword(input.password);
+    return this.users.create({ email: input.email, name: input.name, role: input.role, passwordHash });
   }
 
   async changeRole(actor: PublicUser, targetId: string, role: Role): Promise<PublicUser> {

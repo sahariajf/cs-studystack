@@ -2,12 +2,22 @@
 
 import { useEffect, useId, useState, type InputHTMLAttributes, type RefObject } from "react";
 import { useFormStatus } from "react-dom";
-import { AlertCircle, CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, type ButtonProps } from "@/components/ui/button";
 
 const inputClasses =
-  "block h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-text-main shadow-xs transition-colors placeholder:text-text-muted/70 hover:border-primary-mist focus:border-primary focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary/40";
+  "block h-12 w-full rounded-xl border border-line bg-surface px-4 text-sm text-text-main transition-colors placeholder:text-text-muted/70 hover:border-primary-mist focus:border-primary focus:ring-2 focus:ring-primary-soft focus:outline-none";
+
+function LeadingIcon({ icon: Icon }: { icon?: LucideIcon }) {
+  if (!Icon) return null;
+  return (
+    <Icon
+      className="pointer-events-none absolute top-1/2 left-4 size-[17px] -translate-y-1/2 text-text-muted/80"
+      aria-hidden="true"
+    />
+  );
+}
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -20,6 +30,8 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   serverError?: string;
   /** Extra content on the right of the label (e.g. a link). */
   labelAside?: React.ReactNode;
+  /** Icon inside the input, on the left. */
+  icon?: LucideIcon;
 }
 
 /** Label + input + hint + error, wired up for screen readers. */
@@ -30,6 +42,7 @@ export function Field({
   clientError,
   serverError,
   labelAside,
+  icon,
   className,
   id,
   ...input
@@ -46,7 +59,10 @@ export function Field({
       serverError={serverError}
     >
       {(a11y) => (
-        <input id={inputId} name={name} className={cn(inputClasses, className)} {...a11y} {...input} />
+        <div className="relative">
+          <LeadingIcon icon={icon} />
+          <input id={inputId} name={name} className={cn(inputClasses, icon && "pl-11", className)} {...a11y} {...input} />
+        </div>
       )}
     </FieldShell>
   );
@@ -55,7 +71,7 @@ export function Field({
 /** Same as Field, with a show / hide password button. */
 export function PasswordField(props: Omit<FieldProps, "type">) {
   const [visible, setVisible] = useState(false);
-  const { label, name, hint, clientError, serverError, labelAside, className, id, ...input } = props;
+  const { label, name, hint, clientError, serverError, labelAside, icon, className, id, ...input } = props;
   const autoId = useId();
   const inputId = id ?? `${name}-${autoId}`;
   return (
@@ -69,11 +85,12 @@ export function PasswordField(props: Omit<FieldProps, "type">) {
     >
       {(a11y) => (
         <div className="relative">
+          <LeadingIcon icon={icon} />
           <input
             id={inputId}
             name={name}
             type={visible ? "text" : "password"}
-            className={cn(inputClasses, "pr-11", className)}
+            className={cn(inputClasses, "pr-11", icon && "pl-11", className)}
             spellCheck={false}
             autoCapitalize="off"
             {...a11y}
@@ -128,7 +145,7 @@ function FieldShell({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="text-sm font-semibold text-text-main">
+        <label htmlFor={inputId} className="text-xs font-bold tracking-wide text-text-muted uppercase">
           {label}
         </label>
         {labelAside}

@@ -20,7 +20,7 @@ export default async function SettingsPage() {
         <h2 id="profile-heading" className="font-semibold">Profile</h2>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
           {[
-            { icon: User, label: "Username", value: user.username },
+            { icon: User, label: "Name", value: user.name },
             { icon: Mail, label: "Email", value: user.email },
             { icon: ShieldCheck, label: "Role", value: ROLE_LABEL[user.role] },
             { icon: CalendarDays, label: "Member since", value: joined },
@@ -39,7 +39,7 @@ export default async function SettingsPage() {
       <section aria-labelledby="password-heading" className="mt-6 rounded-2xl border border-line bg-surface p-6 shadow-xs">
         <h2 id="password-heading" className="font-semibold">Change password</h2>
         <p className="mt-1 text-sm text-text-muted">You stay logged in on this device after changing it.</p>
-        <ChangePasswordForm username={user.email} />
+        <ChangePasswordForm accountEmail={user.email} />
       </section>
     </div>
   );

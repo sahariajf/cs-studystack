@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookCheck, Flag, FolderTree, Hourglass, UserX, Users } from "lucide-react";
-import { statsDao } from "@/server/dao/stats.dao";
+import { statsService } from "@/server/services/stats.service";
 
 export const metadata: Metadata = { title: "Admin overview" };
 
 export default async function AdminOverviewPage() {
-  const counts = await statsDao.overview();
+  const counts = await statsService.adminOverview();
   const cards = [
     { label: "Pending review", value: counts.resourcesPending, icon: Hourglass, href: "/admin/pending", tone: "bg-pending-soft text-pending" },
     { label: "Open reports", value: counts.reportsPending, icon: Flag, href: "/admin/reports", tone: "bg-rejected-soft text-rejected" },

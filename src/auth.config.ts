@@ -15,14 +15,12 @@ export const authConfig = {
       // `user` is only present right after login: copy what we need into the cookie.
       if (user) {
         token.id = user.id as string;
-        token.username = user.username;
         token.role = user.role;
       }
       return token;
     },
     session({ session, token }) {
       session.user.id = token.id;
-      session.user.username = token.username;
       session.user.role = token.role;
       return session;
     },

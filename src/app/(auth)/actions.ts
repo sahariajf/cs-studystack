@@ -9,8 +9,8 @@ import { AppError } from "@/server/errors";
 
 export interface AuthFormState {
   error?: string;
-  fieldErrors?: Partial<Record<"username" | "email" | "password", string>>;
-  values?: { email?: string; username?: string };
+  fieldErrors?: Partial<Record<"name" | "email" | "password", string>>;
+  values?: { email?: string; name?: string };
 }
 
 /** Only allow redirects to pages on this site (blocks "//evil.com" style open redirects). */
@@ -61,12 +61,12 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
 
 export async function registerAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const raw = {
-    username: formData.get("username"),
+    name: formData.get("name"),
     email: formData.get("email"),
     password: formData.get("password"),
   };
   const values = {
-    username: typeof raw.username === "string" ? raw.username : "",
+    name: typeof raw.name === "string" ? raw.name : "",
     email: typeof raw.email === "string" ? raw.email : "",
   };
   const parsed = registerSchema.safeParse(raw);
@@ -75,10 +75,7 @@ export async function registerAction(_prev: AuthFormState, formData: FormData): 
   try {
     await authService.register(parsed.data);
   } catch (error) {
-    if (error instanceof AppError) {
-      const field = error.message.includes("email") ? "email" : "username";
-      return { fieldErrors: { [field]: error.message }, values };
-    }
+    if (error instanceof AppError) return { fieldErrors: { email: error.message }, values };
     console.error("register failed", error);
     return { error: "Something went wrong. Please try again.", values };
   }

@@ -37,7 +37,7 @@ function slugify(text: string) {
   return text.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-async function upsertUser(email: string | undefined, password: string | undefined, username: string, role: "ADMIN" | "STUDENT") {
+async function upsertUser(email: string | undefined, password: string | undefined, name: string, role: "ADMIN" | "STUDENT") {
   if (!email || !password) {
     console.log(`  skipped ${role.toLowerCase()} account (set the SEED_* variables in .env)`);
     return;
@@ -45,16 +45,16 @@ async function upsertUser(email: string | undefined, password: string | undefine
   const passwordHash = await hash(password);
   await prisma.user.upsert({
     where: { email: email.toLowerCase() },
-    update: { role, isSuspended: false, passwordHash },
-    create: { email: email.toLowerCase(), username, passwordHash, role },
+    update: { name, role, isSuspended: false, passwordHash },
+    create: { email: email.toLowerCase(), name, passwordHash, role },
   });
   console.log(`  ${role.toLowerCase()} account ready: ${email}`);
 }
 
 async function main() {
   console.log("Seeding accounts…");
-  await upsertUser(process.env.SEED_ADMIN_EMAIL, process.env.SEED_ADMIN_PASSWORD, "admin", "ADMIN");
-  await upsertUser(process.env.SEED_STUDENT_EMAIL, process.env.SEED_STUDENT_PASSWORD, "demo_student", "STUDENT");
+  await upsertUser(process.env.SEED_ADMIN_EMAIL, process.env.SEED_ADMIN_PASSWORD, "Admin", "ADMIN");
+  await upsertUser(process.env.SEED_STUDENT_EMAIL, process.env.SEED_STUDENT_PASSWORD, "Demo Student", "STUDENT");
 
   console.log("Seeding categories and topics…");
   for (const c of CATEGORIES) {

@@ -9,12 +9,12 @@ export class AuthService {
   constructor(private readonly users: UserDao) {}
 
   async register(input: RegisterInput): Promise<PublicUser> {
-    const taken = await this.users.findTaken(input.email, input.username);
-    if (taken.email) throw new AppError("An account with this email already exists.", 409);
-    if (taken.username) throw new AppError("This username is already taken.", 409);
+    if (await this.users.emailExists(input.email)) {
+      throw new AppError("An account with this email already exists.", 409);
+    }
 
     const passwordHash = await hashPassword(input.password);
-    return this.users.create({ email: input.email, username: input.username, passwordHash });
+    return this.users.create({ email: input.email, name: input.name, passwordHash });
   }
 
   /**
@@ -34,7 +34,7 @@ export class AuthService {
     return {
       id: user.id,
       email: user.email,
-      username: user.username,
+      name: user.name,
       role: user.role,
       isSuspended: user.isSuspended,
       approvedSubmissionsCount: user.approvedSubmissionsCount,

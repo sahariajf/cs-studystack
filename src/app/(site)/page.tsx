@@ -15,8 +15,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     <>
       {welcome === "1" && <WelcomeToast />}
 
-      <section className="relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-48 left-1/2 size-[46rem] -translate-x-1/2 rounded-full bg-primary-soft blur-3xl" />
+      <section className="relative overflow-hidden bg-linear-to-b from-primary-soft/70 to-canvas">
+        <div aria-hidden="true" className="tech-grid absolute inset-0" />
         <div className="relative mx-auto max-w-4xl px-4 pt-20 pb-16 text-center sm:px-6 sm:pt-28">
           <FadeIn>
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-primary-deep shadow-xs">

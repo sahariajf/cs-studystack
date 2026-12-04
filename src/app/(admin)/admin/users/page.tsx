@@ -7,6 +7,7 @@ import { listUsersQuery } from "@/lib/validation/user";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { UsersTable } from "./UsersTable";
+import { AddUserButton } from "./AddUserDialog";
 
 export const metadata: Metadata = { title: "Users" };
 
@@ -42,18 +43,19 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
             {plural(counts.ADMIN, "admin")}
           </p>
         </div>
+        <AddUserButton />
       </div>
 
       <form method="get" role="search" aria-label="Filter users" className="mt-6 flex flex-wrap gap-3">
         <div className="relative min-w-60 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
-          <label htmlFor="user-search" className="visually-hidden">Search by username or email</label>
+          <label htmlFor="user-search" className="visually-hidden">Search by name or email</label>
           <input
             id="user-search"
             name="q"
             type="search"
             defaultValue={query.q}
-            placeholder="Search by username or email"
+            placeholder="Search by name or email"
             autoComplete="off"
             spellCheck={false}
             className="h-10 w-full rounded-xl border border-line bg-surface pr-3 pl-9 text-sm focus:border-primary focus:outline-none"

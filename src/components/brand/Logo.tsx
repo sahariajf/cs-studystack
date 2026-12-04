@@ -35,7 +35,7 @@ export function Logo({
       <LogoMark />
       <span
         className={cn(
-          "text-lg font-extrabold tracking-tight",
+          "text-lg font-extrabold tracking-tight whitespace-nowrap",
           inverted ? "text-surface" : "text-text-main",
         )}
       >

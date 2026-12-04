@@ -10,7 +10,7 @@ import type { Role } from "@/generated/prisma/enums";
 
 export interface UserRow {
   id: string;
-  username: string;
+  name: string;
   email: string;
   role: Role;
   isSuspended: boolean;
@@ -40,18 +40,18 @@ export function UsersTable({ users, currentAdminId }: { users: UserRow[]; curren
     const res = await apiFetch(`/api/admin/users/${user.id}/role`, { method: "PUT", body: { role } });
     setBusyId(null);
     if (!res.success) return toast.error(res.error);
-    toast.success(`${user.username} is now ${ROLE_OPTIONS.find((r) => r.value === role)?.label.toLowerCase()}.`);
+    toast.success(`${user.name} is now ${ROLE_OPTIONS.find((r) => r.value === role)?.label.toLowerCase()}.`);
     startTransition(() => router.refresh());
   }
 
   async function toggleSuspend(user: UserRow) {
     const suspend = !user.isSuspended;
-    if (suspend && !window.confirm(`Suspend ${user.username}? They will not be able to log in.`)) return;
+    if (suspend && !window.confirm(`Suspend ${user.name}? They will not be able to log in.`)) return;
     setBusyId(user.id);
     const res = await apiFetch(`/api/admin/users/${user.id}/suspend`, { method: "PUT", body: { suspended: suspend } });
     setBusyId(null);
     if (!res.success) return toast.error(res.error);
-    toast.success(suspend ? `${user.username} has been suspended.` : `${user.username} can log in again.`);
+    toast.success(suspend ? `${user.name} has been suspended.` : `${user.name} can log in again.`);
     startTransition(() => router.refresh());
   }
 
@@ -99,11 +99,11 @@ export function UsersTable({ users, currentAdminId }: { users: UserRow[]; curren
                 <th scope="row" className="px-4 py-3 text-left font-normal max-md:block max-md:px-0 max-md:pb-2">
                   <div className="flex items-center gap-3">
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary-deep">
-                      {user.username.charAt(0).toUpperCase()}
+                      {user.name.charAt(0).toUpperCase()}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate font-semibold">
-                        {user.username}
+                        {user.name}
                         {isSelf && <span className="ml-1.5 text-xs font-medium text-text-muted">(you)</span>}
                       </p>
                       <p className="truncate text-text-muted">{user.email}</p>
@@ -112,7 +112,7 @@ export function UsersTable({ users, currentAdminId }: { users: UserRow[]; curren
                 </th>
                 <td data-label="Role" className={cell}>
                   <label htmlFor={`role-${user.id}`} className="visually-hidden">
-                    Role for {user.username}
+                    Role for {user.name}
                   </label>
                   <select
                     id={`role-${user.id}`}
@@ -159,7 +159,7 @@ export function UsersTable({ users, currentAdminId }: { users: UserRow[]; curren
                           <Ban className="size-4" aria-hidden="true" />
                         ))}
                       {user.isSuspended ? "Re-activate" : "Suspend"}
-                      <span className="visually-hidden"> {user.username}</span>
+                      <span className="visually-hidden"> {user.name}</span>
                     </Button>
                   )}
                 </td>

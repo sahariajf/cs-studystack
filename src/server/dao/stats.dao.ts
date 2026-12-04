@@ -10,9 +10,17 @@ export interface OverviewCounts {
   categories: number;
 }
 
-/** Counts for the admin overview cards. */
+export interface NavCounts {
+  unreadNotifications: number;
+  /** Only filled for admins (0 otherwise). */
+  pendingResources: number;
+  openReports: number;
+}
+
+/** Counts for the admin overview cards and the badges in the navigation. */
 export interface StatsDao {
   overview(): Promise<OverviewCounts>;
+  navCounts(userId: string, isAdmin: boolean): Promise<NavCounts>;
 }
 
 class PrismaStatsDao implements StatsDao {
@@ -27,6 +35,18 @@ class PrismaStatsDao implements StatsDao {
         prisma.category.count(),
       ]);
     return { users, suspendedUsers, resourcesApproved, resourcesPending, reportsPending, categories };
+  }
+
+  async navCounts(userId: string, isAdmin: boolean): Promise<NavCounts> {
+    const unreadNotifications = await prisma.notification.count({
+      where: { recipientId: userId, isRead: false },
+    });
+    if (!isAdmin) return { unreadNotifications, pendingResources: 0, openReports: 0 };
+    const [pendingResources, openReports] = await prisma.$transaction([
+      prisma.resource.count({ where: { status: "PENDING" } }),
+      prisma.report.count({ where: { status: "PENDING" } }),
+    ]);
+    return { unreadNotifications, pendingResources, openReports };
   }
 }
 

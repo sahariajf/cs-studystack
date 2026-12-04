@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useRef } from "react";
+import { Lock, Mail, UserRound } from "lucide-react";
 import { Field, FormMessage, PasswordField, SubmitButton, useFormA11y } from "@/components/ui/form";
 import { registerAction, type AuthFormState } from "../actions";
 
@@ -12,33 +13,31 @@ export function RegisterForm() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Create your account</h1>
       <p className="mt-1.5 text-text-muted">It is free and takes less than a minute.</p>
 
-      <form ref={formRef} action={formAction} className="mt-8 space-y-5">
+      <form ref={formRef} action={formAction} className="mt-8 space-y-4">
         <FormMessage>{state.error}</FormMessage>
 
         <Field
-          label="Username"
-          name="username"
-          autoComplete="nickname"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
+          label="Name"
+          name="name"
+          icon={UserRound}
+          autoComplete="name"
           enterKeyHint="next"
-          placeholder="e.g. rahim_cse"
+          placeholder="e.g. Rahim Ahmed"
           required
-          minLength={3}
-          maxLength={30}
-          pattern="[a-zA-Z0-9_.]+"
+          minLength={2}
+          maxLength={80}
           hint="Shown on your reviews and submissions."
-          defaultValue={state.values?.username}
-          clientError="Use 3–30 letters, numbers, dots or underscores."
-          serverError={state.fieldErrors?.username}
+          defaultValue={state.values?.name}
+          clientError="Enter your name."
+          serverError={state.fieldErrors?.name}
         />
         <Field
           label="Email"
           name="email"
+          icon={Mail}
           type="email"
           autoComplete="username"
           spellCheck={false}
@@ -52,6 +51,7 @@ export function RegisterForm() {
         <PasswordField
           label="Password"
           name="password"
+          icon={Lock}
           autoComplete="new-password"
           enterKeyHint="done"
           placeholder="At least 8 characters"

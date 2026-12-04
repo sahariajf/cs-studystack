@@ -79,7 +79,7 @@ enum PointAction {
 model User {
   id                       String   @id @default(uuid()) @db.Uuid
   email                    String   @unique
-  username                 String   @unique @db.VarChar(50)
+  name                     String   @db.VarChar(80) // shown on reviews and submissions; not unique
   passwordHash             String   @map("password_hash")
   role                     Role     @default(STUDENT)
   isSuspended              Boolean  @default(false) @map("is_suspended") // suspended users cannot log in

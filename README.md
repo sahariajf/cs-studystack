@@ -49,7 +49,8 @@ Useful scripts:
 src/
 ├── app/
 │   ├── (auth)/          login, register (+ their server actions)
-│   ├── (site)/          every page with the navbar: home, settings, admin/…
+│   ├── (site)/          public + student pages: top bar, mobile bottom bar, footer
+│   ├── (admin)/admin/   admin panel with its own dark sidebar
 │   └── api/             route handlers = controllers (return ok() / fail())
 ├── server/              server-only code
 │   ├── dao/             data access: an interface + a Prisma implementation per aggregate
@@ -88,5 +89,12 @@ prisma/                  schema.prisma, migrations/, seed.ts
 
 ## Accounts for local testing
 
-`npm run db:seed` creates an admin (`SEED_ADMIN_EMAIL`) and a student (`SEED_STUDENT_EMAIL`) with
-the passwords you set in `.env`. New users can also register at `/register`.
+`npm run db:seed` creates two demo accounts (values from `.env`):
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@studystack.test` | `admin123` |
+| Student | `student@studystack.test` | `student123` |
+
+These passwords are deliberately easy because this is a demo project. Change them in `.env` and
+re-run the seed before the site is public. New users can also register at `/register`.

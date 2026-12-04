@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { FormMessage, PasswordField, SubmitButton, useFormA11y } from "@/components/ui/form";
 import { changePasswordAction, type ChangePasswordState } from "./actions";
 
-export function ChangePasswordForm({ username }: { username: string }) {
+export function ChangePasswordForm({ accountEmail }: { accountEmail: string }) {
   const [state, formAction] = useActionState<ChangePasswordState, FormData>(changePasswordAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   useFormA11y(formRef);
@@ -20,7 +20,7 @@ export function ChangePasswordForm({ username }: { username: string }) {
   return (
     <form ref={formRef} action={formAction} className="mt-5 max-w-md space-y-5">
       {/* Lets password managers know which account this password belongs to */}
-      <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
+      <input type="text" name="username" autoComplete="username" value={accountEmail} readOnly hidden />
       <FormMessage>{state.error}</FormMessage>
       <PasswordField
         label="Current password"

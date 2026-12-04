@@ -11,8 +11,6 @@ const { auth } = NextAuth(authConfig);
 
 /** Pages that need a logged-in user. */
 const PROTECTED_PREFIXES = ["/dashboard", "/submit", "/settings", "/notifications"];
-/** Pages only for visitors who are not logged in. */
-const GUEST_ONLY = ["/login", "/register"];
 
 function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -21,10 +19,6 @@ function matches(pathname: string, prefixes: string[]) {
 export default auth((req) => {
   const { pathname, search } = req.nextUrl;
   const user = req.auth?.user;
-
-  if (user && matches(pathname, GUEST_ONLY)) {
-    return NextResponse.redirect(new URL("/", req.nextUrl));
-  }
 
   const needsLogin = matches(pathname, PROTECTED_PREFIXES) || matches(pathname, ["/admin"]);
   if (!user && needsLogin) {

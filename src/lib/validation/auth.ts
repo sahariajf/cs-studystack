@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
+export const emailRule = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
+export const nameRule = z.string().trim().min(2, "Enter a name.").max(80, "Use at most 80 characters.");
 
 export const passwordRule = z
   .string()
@@ -8,18 +9,13 @@ export const passwordRule = z
   .max(128, "Use at most 128 characters.");
 
 export const loginSchema = z.object({
-  email,
+  email: emailRule,
   password: z.string().min(1, "Enter your password."),
 });
 
 export const registerSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3, "Use at least 3 characters.")
-    .max(30, "Use at most 30 characters.")
-    .regex(/^[a-zA-Z0-9_.]+$/, "Use only letters, numbers, dots and underscores."),
-  email,
+  name: nameRule,
+  email: emailRule,
   password: passwordRule,
 });
 

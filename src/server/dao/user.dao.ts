@@ -7,7 +7,7 @@ import type { Role } from "@/generated/prisma/enums";
 const publicUserSelect = {
   id: true,
   email: true,
-  username: true,
+  name: true,
   role: true,
   isSuspended: true,
   approvedSubmissionsCount: true,
@@ -29,8 +29,8 @@ export interface UserDao {
   findPublicById(id: string): Promise<PublicUser | null>;
   findWithPasswordById(id: string): Promise<UserWithPassword | null>;
   findWithPasswordByEmail(email: string): Promise<UserWithPassword | null>;
-  findTaken(email: string, username: string): Promise<{ email: boolean; username: boolean }>;
-  create(data: { email: string; username: string; passwordHash: string }): Promise<PublicUser>;
+  emailExists(email: string): Promise<boolean>;
+  create(data: { email: string; name: string; passwordHash: string; role?: Role }): Promise<PublicUser>;
   updatePasswordHash(id: string, passwordHash: string): Promise<void>;
   list(params: UserListParams): Promise<{ items: PublicUser[]; total: number }>;
   updateRole(id: string, role: Role): Promise<PublicUser>;
@@ -57,18 +57,12 @@ class PrismaUserDao implements UserDao {
     });
   }
 
-  async findTaken(email: string, username: string) {
-    const rows = await prisma.user.findMany({
-      where: { OR: [{ email }, { username: { equals: username, mode: "insensitive" } }] },
-      select: { email: true, username: true },
-    });
-    return {
-      email: rows.some((r) => r.email === email),
-      username: rows.some((r) => r.username.toLowerCase() === username.toLowerCase()),
-    };
+  async emailExists(email: string) {
+    const count = await prisma.user.count({ where: { email } });
+    return count > 0;
   }
 
-  create(data: { email: string; username: string; passwordHash: string }) {
+  create(data: { email: string; name: string; passwordHash: string; role?: Role }) {
     return prisma.user.create({ data, select: publicUserSelect });
   }
 
@@ -82,7 +76,7 @@ class PrismaUserDao implements UserDao {
       ...(search
         ? {
             OR: [
-              { username: { contains: search, mode: "insensitive" } },
+              { name: { contains: search, mode: "insensitive" } },
               { email: { contains: search, mode: "insensitive" } },
             ],
           }
