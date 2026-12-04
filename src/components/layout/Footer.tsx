@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ChevronRight, GraduationCap, Layers, MapPin, Users } from "lucide-react";
+import { ChevronRight, GraduationCap, MapPin, Users } from "lucide-react";
+import { LogoFull } from "@/components/brand/Logo";
 import { FaFacebookF, FaLinkedinIn, FaYoutube } from "react-icons/fa6";
 
 const EXPLORE = [
@@ -77,13 +78,8 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-12 lg:gap-8">
           {/* Brand */}
           <div className="col-span-2 lg:col-span-4">
-            <Link href="/" aria-label="CS StudyStack home" className="inline-flex items-center gap-2.5">
-              <span className="grid size-11 place-items-center rounded-xl bg-linear-to-br from-primary to-primary-deep text-surface shadow-sm">
-                <Layers className="size-6" strokeWidth={2.25} aria-hidden="true" />
-              </span>
-              <span className="text-2xl font-extrabold tracking-tight text-text-main">
-                <span className="text-primary">CS</span> StudyStack
-              </span>
+            <Link href="/" aria-label="CS StudyStack home" className="inline-block rounded-lg">
+              <LogoFull priority={false} className="w-44" />
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed">
               Free computer science resources shared by students, checked by admins and ranked by real

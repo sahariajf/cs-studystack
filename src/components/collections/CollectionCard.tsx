@@ -18,15 +18,15 @@ export function VisibilityBadge({ isPublic }: { isPublic: boolean }) {
 export function CollectionCard({ collection }: { collection: CollectionSummary }) {
   const { id, title, description, isPublic, owner, itemCount, saveCount } = collection;
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0">
+    <article className="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-lg hover:shadow-brand/10 motion-reduce:hover:translate-y-0">
       <div className="flex items-start justify-between gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-deep">
           <Layers className="size-5" aria-hidden="true" />
         </span>
         <VisibilityBadge isPublic={isPublic} />
       </div>
-      <h3 className="mt-3 leading-snug font-semibold tracking-tight">
-        <Link href={`/collections/${id}`} className="hover:text-primary hover:underline">
+      <h3 className="mt-3 text-lg leading-snug font-bold tracking-tight text-brand">
+        <Link href={`/collections/${id}`} className="underline-offset-4 hover:underline">
           {title}
         </Link>
       </h3>

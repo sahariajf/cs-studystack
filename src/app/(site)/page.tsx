@@ -43,7 +43,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               Every resource checked by an admin
             </span>
             <h1 className="mt-6 text-4xl font-display font-normal tracking-wide text-balance sm:text-6xl">
-              The CS resources worth your time, <span className="text-primary">in one stack.</span>
+              The CS resources worth your time, <span className="text-brand">in one stack.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-pretty text-text-muted">
               Tutorials, videos and courses shared by students, checked by admins and ranked by real
@@ -156,12 +156,12 @@ function SectionHeader({
 }) {
   return (
     <div className="mb-5 flex items-end justify-between gap-4">
-      <h2 id={id} className="text-2xl font-bold tracking-tight">
+      <h2 id={id} className="font-display text-2xl font-normal tracking-wide text-brand sm:text-3xl">
         {title}
       </h2>
       <Link
         href={href}
-        className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        className="inline-flex items-center gap-1 text-sm font-semibold text-brand underline-offset-4 hover:underline"
       >
         {linkText}
         <span className="visually-hidden"> ({title.toLowerCase()})</span>

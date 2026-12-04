@@ -28,7 +28,7 @@ export default async function CollectionsPage() {
       {mine && (
         <section aria-labelledby="mine-heading">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <h2 id="mine-heading" className="text-2xl font-bold tracking-tight">
+            <h2 id="mine-heading" className="font-display text-2xl font-normal tracking-wide text-brand sm:text-3xl">
               My collections
             </h2>
             <NewCollectionButton />
@@ -53,7 +53,7 @@ export default async function CollectionsPage() {
 
       {saved.length > 0 && (
         <section aria-labelledby="saved-heading">
-          <h2 id="saved-heading" className="mb-5 text-2xl font-bold tracking-tight">
+          <h2 id="saved-heading" className="mb-5 font-display text-2xl font-normal tracking-wide text-brand sm:text-3xl">
             Saved collections
           </h2>
           <CollectionList collections={saved} empty={null} />
@@ -61,7 +61,7 @@ export default async function CollectionsPage() {
       )}
 
       <section aria-labelledby="popular-heading">
-        <h2 id="popular-heading" className="mb-5 text-2xl font-bold tracking-tight">
+        <h2 id="popular-heading" className="mb-5 font-display text-2xl font-normal tracking-wide text-brand sm:text-3xl">
           Popular collections
         </h2>
         <CollectionList
