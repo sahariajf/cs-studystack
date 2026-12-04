@@ -10,6 +10,25 @@ export interface CategoryWithCount {
   resourceCount: number;
 }
 
+/** Admin view: one topic, approved or still a suggestion. */
+export interface AdminTopic {
+  id: number;
+  name: string;
+  isApproved: boolean;
+  resourceCount: number;
+  suggestedBy: { name: string } | null;
+}
+
+/** Admin view: one category with all its topics and its resource count (every status). */
+export interface AdminCategory {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  resourceCount: number;
+  topics: AdminTopic[];
+}
+
 export interface TopicRow {
   id: number;
   name: string;
@@ -27,6 +46,18 @@ export interface CategoryDao {
   /** Case-insensitive: "SQL" and "sql" are the same topic. */
   topicNameTaken(categoryId: number, name: string, excludeId?: number): Promise<boolean>;
   createTopic(data: { name: string; categoryId: number; isApproved: boolean; suggestedById?: string }): Promise<TopicRow>;
+
+  // ---- Admin ----
+  listForAdmin(): Promise<AdminCategory[]>;
+  /** Case-insensitive name check, or exact slug check, ignoring one category (when editing). */
+  nameOrSlugTaken(name: string, slug: string, excludeId?: number): Promise<boolean>;
+  create(data: { name: string; slug: string; description: string | null }): Promise<{ id: number; name: string }>;
+  update(id: number, data: { name: string; slug: string; description: string | null }): Promise<{ id: number; name: string }>;
+  delete(id: number): Promise<void>;
+  /** Resources of any status (pending ones too) that point at this category. */
+  countResources(id: number): Promise<number>;
+  updateTopic(id: number, data: { name?: string; isApproved?: boolean }): Promise<TopicRow>;
+  deleteTopic(id: number): Promise<void>;
 }
 
 const topicSelect = { id: true, name: true, categoryId: true, isApproved: true } as const;
@@ -79,6 +110,73 @@ class PrismaCategoryDao implements CategoryDao {
 
   createTopic(data: { name: string; categoryId: number; isApproved: boolean; suggestedById?: string }) {
     return prisma.topic.create({ data, select: topicSelect });
+  }
+
+  // ---- Admin ----
+
+  async listForAdmin() {
+    const rows = await prisma.category.findMany({
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        _count: { select: { resources: true } },
+        topics: {
+          // Suggestions first, so admins see what is waiting.
+          orderBy: [{ isApproved: "asc" }, { name: "asc" }],
+          select: {
+            id: true,
+            name: true,
+            isApproved: true,
+            suggestedBy: { select: { name: true } },
+            _count: { select: { resources: true } },
+          },
+        },
+      },
+    });
+    return rows.map(({ _count, topics, ...c }) => ({
+      ...c,
+      resourceCount: _count.resources,
+      topics: topics.map(({ _count: t, ...topic }) => ({ ...topic, resourceCount: t.resources })),
+    }));
+  }
+
+  async nameOrSlugTaken(name: string, slug: string, excludeId?: number) {
+    const count = await prisma.category.count({
+      where: {
+        OR: [{ name: { equals: name, mode: "insensitive" } }, { slug }],
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
+    return count > 0;
+  }
+
+  create(data: { name: string; slug: string; description: string | null }) {
+    return prisma.category.create({ data, select: { id: true, name: true } });
+  }
+
+  update(id: number, data: { name: string; slug: string; description: string | null }) {
+    return prisma.category.update({ where: { id }, data, select: { id: true, name: true } });
+  }
+
+  async delete(id: number) {
+    // Its topics go with it (onDelete: Cascade in the schema).
+    await prisma.category.delete({ where: { id } });
+  }
+
+  countResources(id: number) {
+    return prisma.resource.count({ where: { categoryId: id } });
+  }
+
+  updateTopic(id: number, data: { name?: string; isApproved?: boolean }) {
+    return prisma.topic.update({ where: { id }, data, select: topicSelect });
+  }
+
+  async deleteTopic(id: number) {
+    // Resources keep existing with topicId = null (onDelete: SetNull in the schema).
+    await prisma.topic.delete({ where: { id } });
   }
 }
 
