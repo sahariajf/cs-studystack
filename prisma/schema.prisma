@@ -76,8 +76,6 @@ enum PointAction {
   REPORT_CONFIRMED
 }
 
-
-
 model User {
   id                       String   @id @default(uuid()) @db.Uuid
   email                    String   @unique
@@ -89,40 +87,23 @@ model User {
   createdAt                DateTime @default(now()) @map("created_at")
   updatedAt                DateTime @updatedAt @map("updated_at")
 
-  passwordResetTokens PasswordResetToken[]
-  submittedResources  Resource[]           @relation("SubmittedResources")
-  reviewedResources   Resource[]           @relation("ReviewedResources")
-  suggestedTopics     Topic[]
-  reviews             Review[]
-  reviewVotes         ReviewVote[]
-  reports             Report[]
-  bookmarks           Bookmark[]
-  notifications       Notification[]
-  collections         Collection[]
-  collectionSaves     CollectionSave[]
-  progress            ResourceProgress[]
-  studyActivity       StudyActivity[]
-  pointsLedger        PointsLedger[]
-  badges              UserBadge[]
+  submittedResources Resource[]         @relation("SubmittedResources")
+  reviewedResources  Resource[]         @relation("ReviewedResources")
+  suggestedTopics    Topic[]
+  reviews            Review[]
+  reviewVotes        ReviewVote[]
+  reports            Report[]
+  bookmarks          Bookmark[]
+  notifications      Notification[]
+  collections        Collection[]
+  collectionSaves    CollectionSave[]
+  progress           ResourceProgress[]
+  studyActivity      StudyActivity[]
+  pointsLedger       PointsLedger[]
+  badges             UserBadge[]
 
   @@map("users")
 }
-
-// One-time password-reset codes. Only a hash of the code is stored.
-model PasswordResetToken {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  tokenHash String    @unique @map("token_hash")
-  expiresAt DateTime  @map("expires_at")
-  usedAt    DateTime? @map("used_at")
-  createdAt DateTime  @default(now()) @map("created_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("password_reset_tokens")
-}
-
 
 model Category {
   id          Int      @id @default(autoincrement())
@@ -153,8 +134,6 @@ model Topic {
   @@index([isApproved])
   @@map("topics")
 }
-
-
 
 model Resource {
   id              String         @id @default(uuid()) @db.Uuid
@@ -199,7 +178,6 @@ model Resource {
   @@index([url]) // duplicate-link check on submit
   @@map("resources")
 }
-
 
 model Review {
   id           String   @id @default(uuid()) @db.Uuid
@@ -251,7 +229,6 @@ model Report {
   @@map("reports")
 }
 
-
 model Bookmark {
   userId     String   @map("user_id") @db.Uuid
   resourceId String   @map("resource_id") @db.Uuid
@@ -278,8 +255,6 @@ model Notification {
   @@index([recipientId, isRead])
   @@map("notifications")
 }
-
-
 
 model Collection {
   id          String   @id @default(uuid()) @db.Uuid
@@ -325,7 +300,6 @@ model CollectionSave {
   @@map("collection_saves")
 }
 
-
 model ResourceProgress {
   userId      String         @map("user_id") @db.Uuid
   resourceId  String         @map("resource_id") @db.Uuid
@@ -352,8 +326,6 @@ model StudyActivity {
   @@id([userId, day])
   @@map("study_activity")
 }
-
-
 
 // Every point ever given. Leaderboards are sums over this table.
 // The unique key stops the same action being rewarded twice (e.g. double-click on Approve).

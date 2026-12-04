@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 96" width="384" height="96">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5E8A9C"/>
+      <stop offset="1" stop-color="#2C424D"/>
+    </linearGradient>
+  </defs>
+  <!-- mark -->
+  <g transform="translate(8 8)">
+    <rect width="80" height="80" rx="18" fill="url(#bg)"/>
+    <g transform="translate(15 15) scale(2.0833)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
+    </g>
+  </g>
+  <!-- wordmark -->
+  <text x="108" y="62" font-family="'Segoe UI', Inter, Arial, Helvetica, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.5">
+    <tspan fill="#517A8C">CS</tspan><tspan fill="#0F172A" dx="10">StudyStack</tspan>
+  </text>
+</svg>
