@@ -45,7 +45,7 @@ export default async function AdminPendingPage({ searchParams }: PageProps<"/adm
                 : "bg-pending-soft text-text-main",
             )}
           >
-            {result.counts.pending}
+            {result.counts.PENDING}
           </span>
         </Link>
         <Link
@@ -67,7 +67,7 @@ export default async function AdminPendingPage({ searchParams }: PageProps<"/adm
                 : "bg-rejected-soft text-rejected",
             )}
           >
-            {result.counts.flagged}
+            {result.counts.FLAGGED}
           </span>
         </Link>
       </nav>
