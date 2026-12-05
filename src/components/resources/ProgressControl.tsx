@@ -56,16 +56,18 @@ export function ProgressControl({ resourceId, resourceTitle, status, className }
   }
 
   return (
-    <fieldset className={cn("w-full min-w-0", className)} aria-busy={busy || undefined}>
+    // @container: the icons only show when the control is wide enough for them (see Icon below).
+    <fieldset className={cn("@container w-full min-w-0", className)} aria-busy={busy || undefined}>
       <legend className="visually-hidden">Progress for {resourceTitle}</legend>
-      <div className="grid grid-cols-3 rounded-xl border border-line bg-surface-muted p-0.5 text-xs font-semibold">
+      {/* Each option is as wide as its label (not equal thirds). In a narrow card a label wraps onto two lines instead of running into its neighbour. */}
+      <div className="flex gap-0.5 rounded-xl border border-line bg-surface-muted p-0.5 text-xs font-semibold">
         {OPTIONS.map(({ value: option, label, icon: Icon }) => {
           const checked = value === option;
           return (
             <label
               key={option}
               className={cn(
-                "flex cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 whitespace-nowrap transition-colors",
+                "flex min-w-0 flex-auto cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center leading-tight transition-colors @[17rem]:whitespace-nowrap",
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-primary",
                 checked
                   ? option === "COMPLETED"
@@ -82,8 +84,8 @@ export function ProgressControl({ resourceId, resourceTitle, status, className }
                 onChange={() => change(option)}
                 className="sr-only"
               />
-              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-              {label}
+              <Icon className="hidden size-3.5 shrink-0 @[19rem]:block" aria-hidden="true" />
+              <span>{label}</span>
             </label>
           );
         })}
