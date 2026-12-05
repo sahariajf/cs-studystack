@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Noto_Serif_Ethiopic } from "next/font/google";
 import localFont from "next/font/local";
+import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -43,6 +44,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${notoSerif.variable} ${norwester.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans font-stretch-condensed">
+        {/* Thin teal bar across the top while the next page loads, so a click never feels stuck. */}
+        <NextTopLoader color="var(--primary)" height={3} showSpinner={false} shadow={false} zIndex={1600} />
         {children}
         <Toaster position="top-center" richColors closeButton />
       </body>

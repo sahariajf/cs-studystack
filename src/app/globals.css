@@ -230,3 +230,10 @@ dialog::backdrop {
   opacity: 0.7;
   pointer-events: none;
 }
+
+/* Top loading bar (nextjs-toploader): no sliding animation for users who ask for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  #nprogress .bar {
+    transition: none !important;
+  }
+}

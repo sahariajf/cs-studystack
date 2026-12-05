@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpenCheck, FolderHeart, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, BookOpenCheck, FolderHeart, ShieldCheck, Upload, Users } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { FadeIn } from "@/components/ui/motion";
 import { categoryService } from "@/server/services/category.service";
@@ -39,11 +39,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <div aria-hidden="true" className="tech-grid absolute inset-0" />
         <div className="relative mx-auto max-w-4xl px-4 pt-20 pb-16 text-center sm:px-6 sm:pt-28">
           <FadeIn>
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-primary-deep shadow-xs">
-              <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-              Every resource checked by an admin
-            </span>
-            <h1 className="mt-6 text-4xl font-display font-normal tracking-wide text-balance sm:text-6xl">
+            <h1 className="text-4xl font-display font-normal tracking-wide text-balance sm:text-6xl">
               The CS resources worth your time, <span className="text-brand">in one stack.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-pretty text-text-muted">
@@ -60,7 +56,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <Link href="/browse" className={buttonClasses({ variant: "secondary", size: "lg" })}>
               Browse all resources
             </Link>
-            <Link href="/submit" className={buttonClasses({ variant: "ghost", size: "lg" })}>
+            <Link href="/submit" className={buttonClasses({ variant: "primary", size: "lg" })}>
+              <Upload className="size-5" aria-hidden="true" />
               Share a resource
             </Link>
           </FadeIn>
