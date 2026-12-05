@@ -1,0 +1,178 @@
+erDiagram
+    users |o--o{ resources : "submits"
+    users |o--o{ resources : "moderates"
+    users |o--o{ topics : "suggests"
+    categories ||--o{ topics : "contains"
+    categories ||--o{ resources : "groups"
+    topics |o--o{ resources : "tags"
+    users ||--o{ reviews : "writes"
+    resources ||--o{ reviews : "has"
+    reviews ||--o{ review_votes : "receives"
+    users ||--o{ review_votes : "casts"
+    users ||--o{ reports : "files"
+    resources ||--o{ reports : "is reported in"
+    users ||--o{ bookmarks : "saves"
+    resources ||--o{ bookmarks : "is bookmarked in"
+    users ||--o{ notifications : "receives"
+    users ||--o{ collections : "owns"
+    collections ||--o{ collection_items : "contains"
+    resources ||--o{ collection_items : "appears in"
+    users ||--o{ collection_saves : "saves"
+    collections ||--o{ collection_saves : "is saved in"
+    users ||--o{ resource_progress : "tracks"
+    resources ||--o{ resource_progress : "is tracked in"
+    users ||--o{ study_activity : "logs"
+    users ||--o{ points_ledger : "earns"
+    users ||--o{ user_badges : "earns"
+    badges ||--o{ user_badges : "awarded as"
+    users ||--o{ notes : "writes"
+    resources ||--o{ notes : "has"
+
+    users {
+        uuid id PK
+        text email UK
+        varchar80 name
+        text password_hash
+        Role role "STUDENT / TRUSTED_CONTRIBUTOR / ADMIN"
+        boolean is_suspended
+        int approved_submissions_count
+        timestamp created_at
+        timestamp updated_at
+    }
+    categories {
+        int id PK
+        varchar100 name UK
+        varchar120 slug UK
+        text description
+        timestamp created_at
+    }
+    topics {
+        int id PK
+        varchar100 name UK "unique per category"
+        int category_id FK
+        boolean is_approved
+        uuid suggested_by_id FK "nullable"
+        timestamp created_at
+    }
+    resources {
+        uuid id PK
+        varchar255 title
+        text url
+        text summary
+        Difficulty difficulty
+        ResourceFormat format
+        int category_id FK
+        int topic_id FK "nullable"
+        uuid submitter_id FK "nullable"
+        ResourceStatus status
+        varchar255 rejection_reason
+        uuid reviewed_by_id FK "nullable"
+        timestamp reviewed_at
+        int report_count
+        float rating_average
+        int rating_count
+        timestamp created_at
+        timestamp updated_at
+    }
+    reviews {
+        uuid id PK
+        uuid user_id FK "unique with resource_id"
+        uuid resource_id FK
+        smallint rating "1-5"
+        text content
+        int helpful_count
+        timestamp created_at
+        timestamp updated_at
+    }
+    review_votes {
+        uuid review_id PK, FK
+        uuid user_id PK, FK
+        timestamp created_at
+    }
+    reports {
+        uuid id PK
+        uuid user_id FK
+        uuid resource_id FK
+        ReportReason reason
+        varchar255 custom_reason
+        ReportStatus status
+        timestamp created_at
+        timestamp resolved_at
+    }
+    bookmarks {
+        uuid user_id PK, FK
+        uuid resource_id PK, FK
+        timestamp created_at
+    }
+    notifications {
+        uuid id PK
+        uuid recipient_id FK
+        NotificationType type
+        text message
+        text link
+        boolean is_read
+        timestamp created_at
+    }
+    collections {
+        uuid id PK
+        uuid owner_id FK
+        varchar120 title
+        text description
+        boolean is_public
+        timestamp created_at
+        timestamp updated_at
+    }
+    collection_items {
+        uuid collection_id PK, FK
+        uuid resource_id PK, FK
+        int position
+        timestamp added_at
+    }
+    collection_saves {
+        uuid user_id PK, FK
+        uuid collection_id PK, FK
+        timestamp created_at
+    }
+    resource_progress {
+        uuid user_id PK, FK
+        uuid resource_id PK, FK
+        ProgressStatus status
+        timestamp completed_at
+        timestamp updated_at
+    }
+    study_activity {
+        uuid user_id PK, FK
+        date day PK
+        int actions_count
+    }
+    points_ledger {
+        uuid id PK
+        uuid user_id FK
+        PointAction action
+        int points
+        uuid ref_id "resource / review / report"
+        timestamp created_at
+    }
+    badges {
+        int id PK
+        varchar50 code UK
+        varchar80 name
+        text description
+        varchar50 icon
+        timestamp created_at
+    }
+    user_badges {
+        uuid user_id PK, FK
+        int badge_id PK, FK
+        timestamp earned_at
+    }
+    notes {
+        uuid id PK
+        uuid user_id FK "unique with resource_id"
+        uuid resource_id FK
+        json content "Tiptap document"
+        text plain_text
+        boolean is_public
+        timestamp created_at
+        timestamp updated_at
+    }
