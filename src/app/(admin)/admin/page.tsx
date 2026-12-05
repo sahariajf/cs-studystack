@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BookCheck, Flag, FolderTree, Hourglass, UserX, Users } from "lucide-react";
 import { statsService } from "@/server/services/stats.service";
+import { WeeklySubmissionsChart } from "@/components/admin/charts/WeeklySubmissionsChart";
+import { StatusBreakdown } from "@/components/admin/charts/StatusBreakdown";
+import { CategoryBars } from "@/components/admin/charts/CategoryBars";
+import { TopContributors } from "@/components/admin/charts/TopContributors";
 
 export const metadata: Metadata = { title: "Admin overview" };
 
 export default async function AdminOverviewPage() {
-  const counts = await statsService.adminOverview();
+  const [counts, charts] = await Promise.all([statsService.adminOverview(), statsService.adminCharts()]);
   const cards = [
     { label: "Pending review", value: counts.resourcesPending, icon: Hourglass, href: "/admin/pending", tone: "bg-pending-soft text-pending" },
     { label: "Open reports", value: counts.reportsPending, icon: Flag, href: "/admin/reports", tone: "bg-rejected-soft text-rejected" },
@@ -39,6 +43,19 @@ export default async function AdminOverviewPage() {
           </li>
         ))}
       </ul>
+
+      <section aria-labelledby="activity-heading" className="mt-10">
+        <h2 id="activity-heading" className="text-xl font-bold">
+          Activity
+        </h2>
+        <p className="mt-1 text-sm text-text-muted">How the library is growing and who is helping it grow.</p>
+        <div className="mt-5 grid gap-4 lg:grid-cols-5">
+          <WeeklySubmissionsChart weeks={charts.weekly} className="lg:col-span-3" />
+          <StatusBreakdown statuses={charts.statuses} className="lg:col-span-2" />
+          <CategoryBars categories={charts.categories} more={charts.otherCategories} className="lg:col-span-3" />
+          <TopContributors contributors={charts.contributors} className="lg:col-span-2" />
+        </div>
+      </section>
     </div>
   );
 }
