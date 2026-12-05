@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
 import { categoryService } from "@/server/services/category.service";
@@ -19,7 +20,14 @@ export default async function SubmitPage() {
       </p>
       <p className="mt-4 flex items-start gap-2 rounded-xl bg-primary-soft/60 px-4 py-3 text-sm text-primary-deep">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        An admin checks every link before it goes live. You get a notification when it is approved.
+        <span>
+          An admin checks every link before it goes live. You get a notification when it is approved. Please
+          follow the{" "}
+          <Link href="/guidelines" className="font-semibold underline hover:text-primary-hover">
+            Community Guidelines
+          </Link>
+          .
+        </span>
       </p>
 
       <section

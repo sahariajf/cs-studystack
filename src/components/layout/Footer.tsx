@@ -148,6 +148,21 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col-reverse items-center justify-between gap-3 border-t border-primary-mist/50 py-6 text-xs sm:flex-row sm:text-sm lg:mt-14">
           <p>&copy; {year} CS StudyStack. All rights reserved.</p>
+          <nav aria-label="Legal">
+            <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+              {[
+                { href: "/terms", label: "Terms of Use" },
+                { href: "/privacy", label: "Privacy Policy" },
+                { href: "/guidelines", label: "Community Guidelines" },
+              ].map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="transition-colors hover:text-primary-deep hover:underline">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <p className="inline-flex items-center gap-1.5">
             <MapPin className="size-3.5 text-primary" aria-hidden="true" />
             Sylhet, Bangladesh

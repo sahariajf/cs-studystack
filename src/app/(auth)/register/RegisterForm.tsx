@@ -67,6 +67,11 @@ export function RegisterForm() {
         <SubmitButton variant="dark" size="lg" className="w-full">
           Create account
         </SubmitButton>
+        <p className="text-center text-xs leading-relaxed text-text-muted">
+          By creating an account you agree to our{" "}
+          <Link href="/terms" className="font-semibold text-primary hover:underline">Terms of Use</Link> and{" "}
+          <Link href="/privacy" className="font-semibold text-primary hover:underline">Privacy Policy</Link>.
+        </p>
       </form>
 
       <p className="mt-8 text-center text-sm text-text-muted">
