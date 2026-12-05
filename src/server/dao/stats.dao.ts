@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/server/db";
+import type { PublicStats } from "@/types/stats";
 
 export interface OverviewCounts {
   users: number;
@@ -17,9 +18,11 @@ export interface NavCounts {
   openReports: number;
 }
 
-/** Counts for the admin overview cards and the badges in the navigation. */
+
+/** Counts for the admin overview cards, the badges in the navigation and the home page. */
 export interface StatsDao {
   overview(): Promise<OverviewCounts>;
+  publicStats(): Promise<PublicStats>;
   navCounts(userId: string, isAdmin: boolean): Promise<NavCounts>;
 }
 
@@ -35,6 +38,18 @@ class PrismaStatsDao implements StatsDao {
         prisma.category.count(),
       ]);
     return { users, suspendedUsers, resourcesApproved, resourcesPending, reportsPending, categories };
+  }
+
+  async publicStats(): Promise<PublicStats> {
+    // Independent read-only counts: no transaction needed (a transaction holds a pooled
+    // connection and can time out on a cold start of the shared Neon database).
+    const [resources, categories, students, reviews] = await Promise.all([
+      prisma.resource.count({ where: { status: "APPROVED" } }),
+      prisma.category.count(),
+      prisma.user.count(),
+      prisma.review.count(),
+    ]);
+    return { resources, categories, students, reviews };
   }
 
   async navCounts(userId: string, isAdmin: boolean): Promise<NavCounts> {

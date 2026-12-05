@@ -60,6 +60,8 @@ export class ModerationService {
         reviewedById: admin.id,
         reviewedAt: new Date(),
         rejectionReason: input.status === "REJECTED" ? (input.rejectionReason ?? null) : null,
+        // Restoring means the admin checked the reports: start counting again from zero.
+        ...(wasFlagged && input.status === "APPROVED" ? { reportCount: 0 } : {}),
       });
 
       if (input.status === "APPROVED" && target.submitterId) {

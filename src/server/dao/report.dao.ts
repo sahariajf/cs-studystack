@@ -128,17 +128,19 @@ class PrismaReportDao implements ReportDao {
     return Array.from(grouped.values());
   }
 
-  findForResolution(tx: Prisma.TransactionClient, id: string) {
-    return tx.report.findUnique({
+  async findForResolution(tx: Prisma.TransactionClient, id: string) {
+    // Two sequential queries instead of a nested select: inside a transaction Prisma would
+    // load the relation in parallel on one connection, which pg warns about.
+    const report = await tx.report.findUnique({
       where: { id },
-      select: {
-        id: true,
-        userId: true,
-        resourceId: true,
-        status: true,
-        resource: { select: { id: true, title: true, status: true } },
-      },
+      select: { id: true, userId: true, resourceId: true, status: true },
     });
+    if (!report) return null;
+    const resource = await tx.resource.findUniqueOrThrow({
+      where: { id: report.resourceId },
+      select: { id: true, title: true, status: true },
+    });
+    return { ...report, resource };
   }
 
   async updateStatus(

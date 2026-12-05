@@ -5,13 +5,15 @@ import { AlertTriangle, ArrowLeft, Calendar, ExternalLink, UserRound } from "luc
 import { getCurrentUser } from "@/server/auth/session";
 import { resourceService } from "@/server/services/resource.service";
 import { reviewService } from "@/server/services/review.service";
-import { collectionService } from "@/server/services/collection.service";
+import { cardStateFor } from "@/server/card-state";
 import { AppError } from "@/server/errors";
 import { buttonClasses } from "@/components/ui/button";
 import { FormatBadge } from "@/components/resources/FormatBadge";
 import { DifficultyBadge } from "@/components/resources/DifficultyBadge";
 import { StatusBadge } from "@/components/resources/StatusBadge";
 import { AddToCollection } from "@/components/resources/AddToCollection";
+import { BookmarkButton } from "@/components/resources/BookmarkButton";
+import { ProgressControl } from "@/components/resources/ProgressControl";
 import { ReportDialog } from "@/components/resources/ReportDialog";
 import { ReviewsSection } from "@/components/resources/ReviewsSection";
 
@@ -35,11 +37,9 @@ export async function generateMetadata({ params }: PageProps<"/resources/[id]">)
 
 export default async function ResourceDetailPage({ params }: PageProps<"/resources/[id]">) {
   const { viewer, resource } = await load((await params).id);
-  const [{ items: reviews, myReview }, picker] = await Promise.all([
+  const [{ items: reviews, myReview }, cardState] = await Promise.all([
     reviewService.listForResource(resource.id, "helpful", viewer),
-    resource.status === "APPROVED"
-      ? collectionService.pickerFor(viewer, [resource.id])
-      : Promise.resolve(null),
+    cardStateFor(viewer, [resource.id]),
   ]);
 
   const isSubmitter = viewer !== null && resource.submitter?.id === viewer.id;
@@ -147,11 +147,19 @@ export default async function ResourceDetailPage({ params }: PageProps<"/resourc
           </a>
 
           {isApproved && (
-            <AddToCollection
-              resourceId={resource.id}
-              resourceTitle={resource.title}
-              collections={picker}
-            />
+            <>
+              <BookmarkButton
+                resourceId={resource.id}
+                resourceTitle={resource.title}
+                saved={cardState.saved.has(resource.id)}
+                loggedIn={cardState.loggedIn}
+              />
+              <AddToCollection
+                resourceId={resource.id}
+                resourceTitle={resource.title}
+                collections={cardState.collections}
+              />
+            </>
           )}
 
           {isApproved && (
@@ -164,6 +172,17 @@ export default async function ResourceDetailPage({ params }: PageProps<"/resourc
             </div>
           )}
         </div>
+
+        {isApproved && cardState.loggedIn && (
+          <div className="mt-5 max-w-sm">
+            <p className="mb-1.5 text-xs font-bold tracking-wide text-text-muted uppercase">My progress</p>
+            <ProgressControl
+              resourceId={resource.id}
+              resourceTitle={resource.title}
+              status={cardState.progress.get(resource.id) ?? null}
+            />
+          </div>
+        )}
       </article>
 
       <ReviewsSection

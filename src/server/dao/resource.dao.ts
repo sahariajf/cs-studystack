@@ -3,7 +3,12 @@ import { prisma } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { ResourceStatus } from "@/generated/prisma/enums";
 import type { Difficulty, ResourceFormat } from "@/generated/prisma/enums";
-import type { ResourceCardData, SearchSuggestions } from "@/types/resource";
+import type {
+  RatingDistributionItem,
+  ResourceCardData,
+  ResourceDetailRow,
+  SearchSuggestions,
+} from "@/types/resource";
 import type { ResourceSort } from "@/lib/validation/resource";
 
 /** Shared select for public resource cards. */
@@ -22,18 +27,31 @@ export const resourceCardSelect = {
   submitter: { select: { id: true, name: true } },
 } satisfies Prisma.ResourceSelect;
 
-// Assumes these moderation fields exist in the Prisma Resource model.
+/** Card fields plus moderation fields, for the admin queue and the details page. */
 const moderationResourceSelect = {
   ...resourceCardSelect,
   status: true,
   reviewedAt: true,
   reviewedById: true,
   rejectionReason: true,
+  reportCount: true,
 } satisfies Prisma.ResourceSelect;
 
 type ModerationResource = Prisma.ResourceGetPayload<{
   select: typeof moderationResourceSelect;
 }>;
+
+/** One of my own submissions, in any status (dashboard "My submissions"). */
+const submissionSelect = {
+  id: true,
+  title: true,
+  status: true,
+  rejectionReason: true,
+  createdAt: true,
+  category: { select: { id: true, name: true, slug: true } },
+} satisfies Prisma.ResourceSelect;
+
+export type SubmissionRow = Prisma.ResourceGetPayload<{ select: typeof submissionSelect }>;
 
 export interface ResourceListParams {
   q?: string;
@@ -68,6 +86,8 @@ export interface ModerationStatusData {
   reviewedById: string;
   reviewedAt: Date;
   rejectionReason: string | null;
+  /** Set to 0 when an admin restores a flagged resource, so old reports do not re-flag it. */
+  reportCount?: number;
 }
 
 export type ModerationCounts = Record<ResourceStatus, number> & { ALL: number };
@@ -86,13 +106,19 @@ export interface ResourceDao {
   topRatedApproved(take: number): Promise<ResourceCardData[]>;
   suggestApproved(q: string, take: number): Promise<SearchSuggestions["resources"]>;
   findStatus(id: string): Promise<ResourceStatus | null>;
+  /** Card + moderation fields for the details page, in any status. */
+  findDetail(id: string): Promise<ResourceDetailRow | null>;
+  /** How many reviews gave 5, 4, 3, 2 and 1 stars (always 5 entries, 5 stars first). */
+  ratingDistribution(id: string): Promise<RatingDistributionItem[]>;
+  /** Every resource I submitted, in every status, newest first. */
+  listBySubmitter(submitterId: string): Promise<SubmissionRow[]>;
   findActiveUrlsByOrigin(origin: string): Promise<{ id: string; url: string }[]>;
   create(data: CreateResourceData): Promise<ResourceCardData>;
 
   listByStatus(params: ModerationListParams): Promise<{ items: ModerationResource[]; total: number }>;
   moderationCounts(): Promise<ModerationCounts>;
   runInTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T>;
-  findModerationTarget(id: string, tx: Prisma.TransactionClient): Promise<{
+  findModerationTarget(id: string, tx?: Prisma.TransactionClient): Promise<{
     id: string;
     title: string;
     status: ResourceStatus;
@@ -125,7 +151,9 @@ class PrismaResourceDao implements ResourceDao {
           }
         : {}),
     };
-    const [items, total] = await prisma.$transaction([
+    // Promise.all, not $transaction([...]): inside a transaction Prisma loads the card's
+    // relations in parallel on one connection, which pg warns about (and pg@9 will refuse).
+    const [items, total] = await Promise.all([
       prisma.resource.findMany({
         where,
         select: resourceCardSelect,
@@ -170,6 +198,28 @@ class PrismaResourceDao implements ResourceDao {
     return row?.status ?? null;
   }
 
+  findDetail(id: string) {
+    return prisma.resource.findUnique({ where: { id }, select: moderationResourceSelect });
+  }
+
+  async ratingDistribution(id: string) {
+    const groups = await prisma.review.groupBy({
+      by: ["rating"],
+      where: { resourceId: id },
+      _count: { _all: true },
+    });
+    const byStars = new Map(groups.map((g) => [g.rating, g._count._all]));
+    return ([5, 4, 3, 2, 1] as const).map((stars) => ({ stars, count: byStars.get(stars) ?? 0 }));
+  }
+
+  listBySubmitter(submitterId: string) {
+    return prisma.resource.findMany({
+      where: { submitterId },
+      select: submissionSelect,
+      orderBy: ORDER_BY.newest,
+    });
+  }
+
   findActiveUrlsByOrigin(origin: string) {
     return prisma.resource.findMany({
       where: {
@@ -191,7 +241,8 @@ class PrismaResourceDao implements ResourceDao {
     const where: Prisma.ResourceWhereInput =
       status && status !== "ALL" && status !== "all" ? { status } : {};
 
-    const [items, total] = await prisma.$transaction([
+    // Promise.all for the same reason as listApproved (relations inside a transaction).
+    const [items, total] = await Promise.all([
       prisma.resource.findMany({
         where,
         select: moderationResourceSelect,
@@ -217,7 +268,6 @@ class PrismaResourceDao implements ResourceDao {
       counts[row.status] = row._count._all;
       total += row._count._all;
     }
-    // Verify the key casing against the admin page's counts consumer.
     return { ...counts, ALL: total };
   }
 
@@ -225,8 +275,8 @@ class PrismaResourceDao implements ResourceDao {
     return prisma.$transaction((tx) => work(tx));
   }
 
-  findModerationTarget(id: string, tx: Prisma.TransactionClient) {
-    return tx.resource.findUnique({
+  findModerationTarget(id: string, tx?: Prisma.TransactionClient) {
+    return (tx ?? prisma).resource.findUnique({
       where: { id },
       select: { id: true, title: true, status: true, submitterId: true },
     });
@@ -247,9 +297,7 @@ class PrismaResourceDao implements ResourceDao {
       select: { approvedSubmissionsCount: true },
     });
 
-    // SCHEMA ASSUMPTION: ordinary users have STUDENT role and the
-    // promoted role is TRUSTED_CONTRIBUTOR. Confirm against schema.prisma.
-    // Never change an administrator's or another elevated user's role.
+    // Only a STUDENT is promoted: an admin's or an already trusted user's role is never changed.
     const promoted = user.approvedSubmissionsCount >= 5
       ? await tx.user.updateMany({
           where: { id: userId, role: "STUDENT" },

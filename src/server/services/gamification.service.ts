@@ -4,6 +4,7 @@ import type { PointAction } from "@/generated/prisma/enums";
 import { gamificationDao, type GamificationDao } from "@/server/dao/gamification.dao";
 import { notificationService, type NotificationService } from "@/server/services/notification.service";
 import type { LeaderboardData, LeaderboardEntry, UserGamificationSummary } from "@/types/gamification";
+import { computeStreaks, dateToDayKey } from "@/lib/study-day";
 
 export const POINT_VALUES: Record<PointAction, number> = {
   SUBMISSION_APPROVED: 10,
@@ -17,27 +18,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 function sevenDaysAgo() {
   return new Date(Date.now() - 7 * DAY_MS);
-}
-
-/** Computes current consecutive study days ending today or yesterday (UTC date). */
-function computeConsecutiveStreak(daysDesc: Date[]): number {
-  if (daysDesc.length === 0) return 0;
-  const uniqueUtcDays = Array.from(
-    new Set(daysDesc.map((d) => d.toISOString().slice(0, 10))),
-  ).sort((a, b) => (a > b ? -1 : 1));
-
-  const today = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
-  if (uniqueUtcDays[0] !== today && uniqueUtcDays[0] !== yesterday) return 0;
-
-  let streak = 1;
-  for (let i = 1; i < uniqueUtcDays.length; i++) {
-    const prev = Date.parse(`${uniqueUtcDays[i - 1]}T00:00:00Z`);
-    const curr = Date.parse(`${uniqueUtcDays[i]}T00:00:00Z`);
-    if (prev - curr === DAY_MS) streak++;
-    else break;
-  }
-  return streak;
 }
 
 /** Points, badges and leaderboard rules. */
@@ -115,12 +95,12 @@ export class GamificationService {
 
   /**
    * Awards STREAK_7_DAYS once a student hits a 7-day study streak.
-   * Accepts an already-computed streak or derives it from study_activity.
+   * Uses the same Bangladesh-time streak as the dashboard (src/lib/study-day.ts).
    */
-  async checkStreakBadge(userId: string, streakDays?: number) {
-    const streak =
-      streakDays ?? computeConsecutiveStreak(await this.gamification.listStudyDaysDesc(userId, 30));
-    if (streak < 7) return { awarded: false };
+  async checkStreakBadge(userId: string) {
+    const days = await this.gamification.listStudyDaysDesc(userId, 30);
+    const { currentStreak } = computeStreaks(days.map(dateToDayKey));
+    if (currentStreak < 7) return { awarded: false };
     return this.gamification.runInTransaction((tx) =>
       this.awardBadge(tx, { userId, code: "STREAK_7_DAYS" }),
     );

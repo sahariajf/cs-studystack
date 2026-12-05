@@ -7,6 +7,7 @@ const EXPLORE = [
   { name: "Home", href: "/" },
   { name: "Browse resources", href: "/browse" },
   { name: "Collections", href: "/collections" },
+  { name: "Leaderboard", href: "/leaderboard" },
   { name: "Share a resource", href: "/submit" },
 ];
 

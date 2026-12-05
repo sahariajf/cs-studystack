@@ -4,9 +4,9 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { listResourcesQuery } from "@/lib/validation/resource";
 import { resourceService } from "@/server/services/resource.service";
 import { categoryService } from "@/server/services/category.service";
-import { collectionService } from "@/server/services/collection.service";
 import { getCurrentUser } from "@/server/auth/session";
-import { AddToCollection } from "@/components/resources/AddToCollection";
+import { cardStateFor } from "@/server/card-state";
+import { ResourceActions } from "@/components/resources/ResourceActions";
 import { ResourceGrid } from "@/components/resources/ResourceGrid";
 import { DIFFICULTY_LABEL, FORMAT_LABEL } from "@/components/resources/labels";
 import { buttonClasses } from "@/components/ui/button";
@@ -34,8 +34,8 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
   const effective = { ...query, category: category?.slug, topic: topic?.id };
 
   const result = await resourceService.listApproved(effective);
-  // Loaded once for the whole page, not once per card.
-  const picker = await collectionService.pickerFor(
+  // Saved / progress / collections, loaded once for the whole page, not once per card.
+  const cardState = await cardStateFor(
     await getCurrentUser(),
     result.items.map((r) => r.id),
   );
@@ -163,9 +163,7 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
           <div className="mt-5">
             <ResourceGrid
               resources={result.items}
-              renderActions={(r) => (
-                <AddToCollection resourceId={r.id} resourceTitle={r.title} collections={picker} />
-              )}
+              renderActions={(r) => <ResourceActions resource={r} state={cardState} />}
               emptyText="No resources match. Try fewer filters, or share one."
               emptyAction={{ href: "/submit", label: "Share a resource" }}
             />

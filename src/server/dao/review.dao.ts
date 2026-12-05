@@ -14,6 +14,28 @@ const reviewSelect = {
   user: { select: { id: true, name: true } },
 } satisfies Prisma.ReviewSelect;
 
+// Inside a transaction we select only plain columns and load the author with a second,
+// sequential query: Prisma loads nested relations in parallel on the transaction's single
+// connection, which pg warns about ("client is already executing a query").
+const reviewColumnsSelect = {
+  id: true,
+  rating: true,
+  content: true,
+  helpfulCount: true,
+  createdAt: true,
+  updatedAt: true,
+  userId: true,
+} satisfies Prisma.ReviewSelect;
+
+async function withAuthor(
+  tx: Prisma.TransactionClient,
+  row: Prisma.ReviewGetPayload<{ select: typeof reviewColumnsSelect }>,
+): Promise<ReviewItem> {
+  const { userId, ...rest } = row;
+  const author = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, name: true } });
+  return { ...rest, user: author, votedByMe: false, isMine: true };
+}
+
 /** Data access for resource reviews and helpful votes. */
 export interface ReviewDao {
   runInTransaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T>;
@@ -110,8 +132,8 @@ class PrismaReviewDao implements ReviewDao {
     tx: Prisma.TransactionClient,
     data: { userId: string; resourceId: string; rating: number; content: string | null },
   ): Promise<ReviewItem> {
-    const row = await tx.review.create({ data, select: reviewSelect });
-    return { ...row, votedByMe: false, isMine: true };
+    const row = await tx.review.create({ data, select: reviewColumnsSelect });
+    return withAuthor(tx, row);
   }
 
   async updateReview(
@@ -119,8 +141,8 @@ class PrismaReviewDao implements ReviewDao {
     id: string,
     data: { rating: number; content: string | null },
   ): Promise<ReviewItem> {
-    const row = await tx.review.update({ where: { id }, data, select: reviewSelect });
-    return { ...row, votedByMe: false, isMine: true };
+    const row = await tx.review.update({ where: { id }, data, select: reviewColumnsSelect });
+    return withAuthor(tx, row);
   }
 
   async deleteReview(tx: Prisma.TransactionClient, id: string) {

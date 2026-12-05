@@ -6,7 +6,8 @@ import { getCurrentUser } from "@/server/auth/session";
 import { collectionService } from "@/server/services/collection.service";
 import { AppError } from "@/server/errors";
 import { VisibilityBadge } from "@/components/collections/CollectionCard";
-import { AddToCollection } from "@/components/resources/AddToCollection";
+import { cardStateFor } from "@/server/card-state";
+import { ResourceActions } from "@/components/resources/ResourceActions";
 import { ResourceCard } from "@/components/resources/ResourceCard";
 import { CollectionActions } from "./CollectionActions";
 import { CollectionItems } from "./CollectionItems";
@@ -30,13 +31,11 @@ export async function generateMetadata({ params }: PageProps<"/collections/[id]"
 export default async function CollectionPage({ params }: PageProps<"/collections/[id]">) {
   const { viewer, collection } = await load((await params).id);
   const { isOwner, items } = collection;
-  // One query for every "Add to collection" button on the page.
-  const picker = isOwner
-    ? null
-    : await collectionService.pickerFor(
-        viewer,
-        items.map((r) => r.id),
-      );
+  // Saved / progress / collections for every card, loaded once for the whole page.
+  const cardState = await cardStateFor(
+    viewer,
+    items.map((r) => r.id),
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -107,7 +106,15 @@ export default async function CollectionPage({ params }: PageProps<"/collections
           </div>
         ) : isOwner ? (
           // The key resets the local order whenever the server sends a different list.
-          <CollectionItems key={items.map((r) => r.id).join()} collectionId={collection.id} items={items} />
+          <CollectionItems
+            key={items.map((r) => r.id).join()}
+            collectionId={collection.id}
+            items={items}
+            cardState={{
+              saved: Array.from(cardState.saved),
+              progress: Object.fromEntries(cardState.progress),
+            }}
+          />
         ) : (
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((r, i) => (
@@ -117,7 +124,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
                   actions={
                     <>
                       <span className="mr-auto text-xs font-bold text-text-muted tabular-nums">#{i + 1}</span>
-                      <AddToCollection resourceId={r.id} resourceTitle={r.title} collections={picker} />
+                      <ResourceActions resource={r} state={cardState} />
                     </>
                   }
                 />

@@ -1,4 +1,4 @@
-import type { Difficulty, ResourceFormat } from "@/generated/prisma/enums";
+import type { Difficulty, ResourceFormat, ResourceStatus } from "@/generated/prisma/enums";
 
 /**
  * The shape every list of resources uses (browse, home, dashboard, bookmarks, collections …).
@@ -32,4 +32,38 @@ export interface ResourcePage {
 export interface SearchSuggestions {
   resources: { id: string; title: string; url: string; format: ResourceFormat; category: { name: string } }[];
   categories: { name: string; slug: string; resourceCount: number }[];
+}
+
+/** A resource with its moderation fields (details page and the admin queue). */
+export interface ResourceDetailRow extends ResourceCardData {
+  status: ResourceStatus;
+  reviewedAt: Date | string | null;
+  reviewedById: string | null;
+  rejectionReason: string | null;
+  reportCount: number;
+}
+
+/** One row of the admin moderation queue (GET /api/admin/resources). */
+export type ModerationResourceItem = ResourceDetailRow;
+
+/** How many reviews gave this many stars. */
+export interface RatingDistributionItem {
+  stars: 1 | 2 | 3 | 4 | 5;
+  count: number;
+}
+
+/** GET /api/resources/[id]: the details page data. */
+export interface ResourceDetail extends ResourceDetailRow {
+  /** 5 stars first, down to 1 star. */
+  ratingDistribution: RatingDistributionItem[];
+}
+
+/** One of my own submissions (GET /api/me/submissions). */
+export interface MySubmission {
+  id: string;
+  title: string;
+  status: ResourceStatus;
+  rejectionReason: string | null;
+  createdAt: Date | string;
+  category: { id: number; name: string; slug: string };
 }
