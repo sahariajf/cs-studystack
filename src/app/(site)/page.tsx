@@ -4,31 +4,32 @@ import { buttonClasses } from "@/components/ui/button";
 import { FadeIn } from "@/components/ui/motion";
 import { categoryService } from "@/server/services/category.service";
 import { resourceService } from "@/server/services/resource.service";
-import { collectionService } from "@/server/services/collection.service";
+import { statsService } from "@/server/services/stats.service";
 import { getCurrentUser } from "@/server/auth/session";
-import { AddToCollection } from "@/components/resources/AddToCollection";
+import { cardStateFor } from "@/server/card-state";
+import { ResourceActions } from "@/components/resources/ResourceActions";
 import type { ResourceCardData } from "@/types/resource";
 import { CategoryIcon } from "@/components/resources/CategoryIcon";
 import { ResourceGrid } from "@/components/resources/ResourceGrid";
 import { WelcomeToast } from "./WelcomeToast";
 import { HomeSearch } from "./HomeSearch";
+import { StatsSection } from "./StatsSection";
 
 /** Home page: hero, highlights, then categories and the newest and best rated resources. */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const { welcome } = await searchParams;
-  const [categories, latest, topRated] = await Promise.all([
+  const [categories, latest, topRated, stats] = await Promise.all([
     categoryService.listWithCounts(),
     resourceService.latest(6),
     resourceService.topRated(6),
+    statsService.publicStats(),
   ]);
-  // Loaded once for both lists, not once per card.
-  const picker = await collectionService.pickerFor(
+  // Saved / progress / collections, loaded once for both lists, not once per card.
+  const cardState = await cardStateFor(
     await getCurrentUser(),
     [...latest, ...topRated].map((r) => r.id),
   );
-  const addToCollection = (r: ResourceCardData) => (
-    <AddToCollection resourceId={r.id} resourceTitle={r.title} collections={picker} />
-  );
+  const cardActions = (r: ResourceCardData) => <ResourceActions resource={r} state={cardState} />;
 
   return (
     <>
@@ -65,6 +66,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </FadeIn>
         </div>
       </section>
+
+      <StatsSection stats={stats} />
 
       <section aria-label="Why CS StudyStack" className="mx-auto grid max-w-7xl gap-4 px-4 pb-16 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         {[
@@ -121,7 +124,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
         <section aria-labelledby="latest-heading">
           <SectionHeader id="latest-heading" title="Recently added" href="/browse" linkText="See all" />
-          <ResourceGrid resources={latest} renderActions={addToCollection} emptyText="Nothing has been shared yet." />
+          <ResourceGrid resources={latest} renderActions={cardActions} emptyText="Nothing has been shared yet." />
         </section>
 
         <section aria-labelledby="top-heading">
@@ -133,7 +136,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           />
           <ResourceGrid
             resources={topRated}
-            renderActions={addToCollection}
+            renderActions={cardActions}
             emptyText="No ratings yet. Open a resource and be the first to rate it."
             emptyAction={{ href: "/browse", label: "Browse resources" }}
           />
