@@ -4,7 +4,14 @@ import { resourceDao, type ResourceDao } from "@/server/dao/resource.dao";
 import { categoryDao, type CategoryDao } from "@/server/dao/category.dao";
 import type { PublicUser } from "@/server/dao/user.dao";
 import type { CreateResourceInput, ListResourcesQuery } from "@/lib/validation/resource";
-import type { ResourceCardData, ResourcePage, SearchSuggestions } from "@/types/resource";
+import type {
+  MySubmission,
+  ResourceCardData,
+  ResourceDetail,
+  ResourcePage,
+  SearchSuggestions,
+} from "@/types/resource";
+import { uuidParamSchema } from "@/lib/validation/review";
 import { normalizeUrl } from "@/lib/url";
 
 export const RESOURCES_PAGE_SIZE = 12;
@@ -60,6 +67,27 @@ export class ResourceService {
         .slice(0, 3)
         .map(({ name, slug, resourceCount }) => ({ name, slug, resourceCount })),
     };
+  }
+
+  /**
+   * One resource for the details page. Everyone sees APPROVED ones; the submitter and admins
+   * also see their non-approved ones. Anyone else gets 404, so hidden links cannot be probed.
+   */
+  async getDetail(id: string, viewer: PublicUser | null): Promise<ResourceDetail> {
+    if (!uuidParamSchema.safeParse(id).success) throw new AppError("Resource not found.", 404);
+    const resource = await this.resources.findDetail(id);
+    if (!resource) throw new AppError("Resource not found.", 404);
+    const canSee =
+      resource.status === "APPROVED" ||
+      viewer?.role === "ADMIN" ||
+      (viewer !== null && resource.submitter?.id === viewer.id);
+    if (!canSee) throw new AppError("Resource not found.", 404);
+    return { ...resource, ratingDistribution: await this.resources.ratingDistribution(id) };
+  }
+
+  /** My submissions in every status (dashboard "My submissions" tab). */
+  listMine(userId: string): Promise<MySubmission[]> {
+    return this.resources.listBySubmitter(userId);
   }
 
   /** True when a PENDING or APPROVED resource already has this link (after normalising both). */
