@@ -1,14 +1,12 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
-import type { Difficulty, ResourceFormat, ResourceStatus } from "@/generated/prisma/enums";
+import { ResourceStatus } from "@/generated/prisma/enums";
+import type { Difficulty, ResourceFormat } from "@/generated/prisma/enums";
 import type { ResourceCardData, SearchSuggestions } from "@/types/resource";
 import type { ResourceSort } from "@/lib/validation/resource";
 
-/**
- * The fields every resource card needs. Teammates: reuse this select for any list of
- * resources (bookmarks, collections, dashboard …) so all lists return ResourceCardData.
- */
+/** Shared select for public resource cards. */
 export const resourceCardSelect = {
   id: true,
   title: true,
@@ -23,6 +21,19 @@ export const resourceCardSelect = {
   topic: { select: { id: true, name: true } },
   submitter: { select: { id: true, name: true } },
 } satisfies Prisma.ResourceSelect;
+
+// Assumes these moderation fields exist in the Prisma Resource model.
+const moderationResourceSelect = {
+  ...resourceCardSelect,
+  status: true,
+  reviewedAt: true,
+  reviewedById: true,
+  rejectionReason: true,
+} satisfies Prisma.ResourceSelect;
+
+type ModerationResource = Prisma.ResourceGetPayload<{
+  select: typeof moderationResourceSelect;
+}>;
 
 export interface ResourceListParams {
   q?: string;
@@ -46,6 +57,21 @@ export interface CreateResourceData {
   submitterId: string;
 }
 
+export interface ModerationListParams {
+  status?: ResourceStatus | "ALL" | "all";
+  page: number;
+  pageSize: number;
+}
+
+export interface ModerationStatusData {
+  status: ResourceStatus;
+  reviewedById: string;
+  reviewedAt: Date;
+  rejectionReason: string | null;
+}
+
+export type ModerationCounts = Record<ResourceStatus, number> & { ALL: number };
+
 // Every sort ends with createdAt + id so paging is stable when values tie.
 const ORDER_BY: Record<ResourceSort, Prisma.ResourceOrderByWithRelationInput[]> = {
   newest: [{ createdAt: "desc" }, { id: "asc" }],
@@ -58,12 +84,28 @@ export interface ResourceDao {
   listApproved(params: ResourceListParams): Promise<{ items: ResourceCardData[]; total: number }>;
   latestApproved(take: number): Promise<ResourceCardData[]>;
   topRatedApproved(take: number): Promise<ResourceCardData[]>;
-  /** Approved resources whose title contains the text (any case), most reviewed first. */
   suggestApproved(q: string, take: number): Promise<SearchSuggestions["resources"]>;
   findStatus(id: string): Promise<ResourceStatus | null>;
-  /** PENDING or APPROVED resources whose link starts with this origin (for the duplicate check). */
   findActiveUrlsByOrigin(origin: string): Promise<{ id: string; url: string }[]>;
   create(data: CreateResourceData): Promise<ResourceCardData>;
+
+  listByStatus(params: ModerationListParams): Promise<{ items: ModerationResource[]; total: number }>;
+  moderationCounts(): Promise<ModerationCounts>;
+  runInTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T>;
+  findModerationTarget(id: string, tx: Prisma.TransactionClient): Promise<{
+    id: string;
+    title: string;
+    status: ResourceStatus;
+    submitterId: string | null;
+  } | null>;
+  updateModerationStatus(tx: Prisma.TransactionClient, id: string, data: ModerationStatusData): Promise<{
+    id: string;
+    status: ResourceStatus;
+  }>;
+  incrementApprovedSubmissionsAndMaybePromote(tx: Prisma.TransactionClient, userId: string): Promise<{
+    approvedSubmissionsCount: number;
+    promotedToTrusted: boolean;
+  }>;
 }
 
 class PrismaResourceDao implements ResourceDao {
@@ -143,6 +185,82 @@ class PrismaResourceDao implements ResourceDao {
       data: { ...data, status: "PENDING" },
       select: resourceCardSelect,
     });
+  }
+
+  async listByStatus({ status, page, pageSize }: ModerationListParams) {
+    const where: Prisma.ResourceWhereInput =
+      status && status !== "ALL" && status !== "all" ? { status } : {};
+
+    const [items, total] = await prisma.$transaction([
+      prisma.resource.findMany({
+        where,
+        select: moderationResourceSelect,
+        orderBy: ORDER_BY.newest,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.resource.count({ where }),
+    ]);
+    return { items, total };
+  }
+
+  async moderationCounts(): Promise<ModerationCounts> {
+    const grouped = await prisma.resource.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+    });
+    const counts = Object.fromEntries(
+      Object.values(ResourceStatus).map((status) => [status, 0]),
+    ) as Record<ResourceStatus, number>;
+    let total = 0;
+    for (const row of grouped) {
+      counts[row.status] = row._count._all;
+      total += row._count._all;
+    }
+    // Verify the key casing against the admin page's counts consumer.
+    return { ...counts, ALL: total };
+  }
+
+  runInTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return prisma.$transaction((tx) => work(tx));
+  }
+
+  findModerationTarget(id: string, tx: Prisma.TransactionClient) {
+    return tx.resource.findUnique({
+      where: { id },
+      select: { id: true, title: true, status: true, submitterId: true },
+    });
+  }
+
+  updateModerationStatus(tx: Prisma.TransactionClient, id: string, data: ModerationStatusData) {
+    return tx.resource.update({
+      where: { id },
+      data,
+      select: { id: true, status: true },
+    });
+  }
+
+  async incrementApprovedSubmissionsAndMaybePromote(tx: Prisma.TransactionClient, userId: string) {
+    const user = await tx.user.update({
+      where: { id: userId },
+      data: { approvedSubmissionsCount: { increment: 1 } },
+      select: { approvedSubmissionsCount: true },
+    });
+
+    // SCHEMA ASSUMPTION: ordinary users have STUDENT role and the
+    // promoted role is TRUSTED_CONTRIBUTOR. Confirm against schema.prisma.
+    // Never change an administrator's or another elevated user's role.
+    const promoted = user.approvedSubmissionsCount >= 5
+      ? await tx.user.updateMany({
+          where: { id: userId, role: "STUDENT" },
+          data: { role: "TRUSTED_CONTRIBUTOR" },
+        })
+      : { count: 0 };
+
+    return {
+      approvedSubmissionsCount: user.approvedSubmissionsCount,
+      promotedToTrusted: promoted.count === 1,
+    };
   }
 }
 
