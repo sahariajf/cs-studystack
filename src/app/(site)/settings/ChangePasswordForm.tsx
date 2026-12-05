@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { FormMessage, PasswordField, SubmitButton, useFormA11y } from "@/components/ui/form";
+import { NewPasswordField } from "@/components/ui/NewPasswordField";
 import { changePasswordAction, type ChangePasswordState } from "./actions";
 
 export function ChangePasswordForm({ accountEmail }: { accountEmail: string }) {
@@ -30,14 +31,14 @@ export function ChangePasswordForm({ accountEmail }: { accountEmail: string }) {
         clientError="Enter your current password."
         serverError={state.fieldErrors?.currentPassword}
       />
-      <PasswordField
+      <NewPasswordField
+        personal={[accountEmail]}
         label="New password"
         name="newPassword"
         autoComplete="new-password"
         required
         minLength={8}
         maxLength={128}
-        hint="At least 8 characters."
         clientError="Use at least 8 characters."
         serverError={state.fieldErrors?.newPassword}
       />

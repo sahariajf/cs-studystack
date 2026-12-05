@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useActionState, useRef } from "react";
 import { Lock, Mail, UserRound } from "lucide-react";
-import { Field, FormMessage, PasswordField, SubmitButton, useFormA11y } from "@/components/ui/form";
+import { Field, FormMessage, SubmitButton, useFormA11y } from "@/components/ui/form";
+import { NewPasswordField } from "@/components/ui/NewPasswordField";
 import { registerAction, type AuthFormState } from "../actions";
 
 export function RegisterForm() {
@@ -48,7 +49,8 @@ export function RegisterForm() {
           clientError="Enter a valid email address."
           serverError={state.fieldErrors?.email}
         />
-        <PasswordField
+        <NewPasswordField
+          personalFields={["name", "email"]}
           label="Password"
           name="password"
           icon={Lock}
