@@ -2,6 +2,7 @@ import "server-only";
 import { AppError } from "@/server/errors";
 import { userDao, type PublicUser, type UserDao } from "@/server/dao/user.dao";
 import { hashPassword, verifyPassword } from "@/server/password";
+import { notificationService } from "@/server/services/notification.service";
 import type { ChangePasswordInput, RegisterInput } from "@/lib/validation/auth";
 
 /** Business rules for accounts: registering, checking a login, changing a password. */
@@ -14,7 +15,9 @@ export class AuthService {
     }
 
     const passwordHash = await hashPassword(input.password);
-    return this.users.create({ email: input.email, name: input.name, passwordHash });
+    const user = await this.users.create({ email: input.email, name: input.name, passwordHash });
+    await notificationService.notify({ recipientId: user.id, type: "SYSTEM", message: "Welcome to CS StudyStack!", link: "/browse" });
+    return user;
   }
 
   /**
