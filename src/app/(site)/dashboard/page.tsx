@@ -7,6 +7,7 @@ import { cardStateFor } from "@/server/card-state";
 import { bookmarkService } from "@/server/services/bookmark.service";
 import { progressService } from "@/server/services/progress.service";
 import { resourceService } from "@/server/services/resource.service";
+import { noteService } from "@/server/services/note.service";
 import { gamificationService } from "@/server/services/gamification.service";
 import { ResourceGrid } from "@/components/resources/ResourceGrid";
 import { ResourceActions } from "@/components/resources/ResourceActions";
@@ -15,6 +16,7 @@ import { FadeIn } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 import { ActivityHeatmap, CategoryProgressBars, StreakBadge } from "./ProgressCharts";
 import { SubmissionsTable } from "./SubmissionsTable";
+import { NotesTab } from "./NotesTab";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -22,6 +24,7 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "saved", label: "Saved" },
   { id: "submissions", label: "My submissions" },
+  { id: "notes", label: "My notes" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -31,10 +34,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const { tab: rawTab } = await searchParams;
   const tab: TabId = TABS.find((t) => t.id === rawTab)?.id ?? "overview";
 
-  const [summary, savedCount, submissions] = await Promise.all([
+  const [summary, savedCount, submissions, noteCount] = await Promise.all([
     progressService.summary(user.id),
     bookmarkService.count(user.id),
     resourceService.listMine(user.id),
+    noteService.countMine(user.id),
   ]);
   const approved = submissions.filter((s) => s.status === "APPROVED").length;
   const waiting = submissions.filter((s) => s.status === "PENDING").length;
@@ -92,6 +96,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   {t.label}
                   {t.id === "saved" && <TabCount n={savedCount} />}
                   {t.id === "submissions" && <TabCount n={submissions.length} />}
+                  {t.id === "notes" && <TabCount n={noteCount} />}
                 </Link>
               </li>
             );
@@ -110,6 +115,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <SubmissionsTable submissions={submissions} />
           </section>
         )}
+        {tab === "notes" && <NotesTab userId={user.id} />}
       </div>
     </div>
   );

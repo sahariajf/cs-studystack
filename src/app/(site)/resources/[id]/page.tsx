@@ -16,6 +16,7 @@ import { BookmarkButton } from "@/components/resources/BookmarkButton";
 import { ProgressControl } from "@/components/resources/ProgressControl";
 import { ReportDialog } from "@/components/resources/ReportDialog";
 import { ReviewsSection } from "@/components/resources/ReviewsSection";
+import { NotesSection } from "@/components/notes/NotesSection";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
@@ -184,6 +185,8 @@ export default async function ResourceDetailPage({ params }: PageProps<"/resourc
           </div>
         )}
       </article>
+
+      {isApproved && <NotesSection resourceId={resource.id} resourceTitle={resource.title} viewer={viewer} />}
 
       <ReviewsSection
         resourceId={resource.id}

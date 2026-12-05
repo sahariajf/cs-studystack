@@ -101,6 +101,7 @@ model User {
   studyActivity      StudyActivity[]
   pointsLedger       PointsLedger[]
   badges             UserBadge[]
+  notes              Note[]
 
   @@map("users")
 }
@@ -170,6 +171,7 @@ model Resource {
   bookmarks       Bookmark[]
   collectionItems CollectionItem[]
   progress        ResourceProgress[]
+  notes           Note[]
 
   @@index([status])
   @@index([categoryId])
@@ -369,4 +371,23 @@ model UserBadge {
 
   @@id([userId, badgeId])
   @@map("user_badges")
+}
+
+// A user's own note on a resource (one per user and resource). Private unless the owner shares it.
+model Note {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  resourceId String   @map("resource_id") @db.Uuid
+  content    Json // Tiptap document (JSON), checked against the allowed formatting before saving
+  plainText  String   @map("plain_text") // the same text without formatting, for previews
+  isPublic   Boolean  @default(false) @map("is_public")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@index([resourceId, isPublic])
+  @@map("notes")
 }
