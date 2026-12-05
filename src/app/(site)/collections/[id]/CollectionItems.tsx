@@ -7,6 +7,9 @@ import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { ResourceCard } from "@/components/resources/ResourceCard";
+import { BookmarkButton } from "@/components/resources/BookmarkButton";
+import { ProgressControl } from "@/components/resources/ProgressControl";
+import type { ProgressStatus } from "@/generated/prisma/enums";
 import type { ResourceCardData } from "@/types/resource";
 
 /**
@@ -16,9 +19,12 @@ import type { ResourceCardData } from "@/types/resource";
 export function CollectionItems({
   collectionId,
   items,
+  cardState,
 }: {
   collectionId: string;
   items: ResourceCardData[];
+  /** The owner's saved ids and progress (plain data, so it can cross to the client). */
+  cardState: { saved: string[]; progress: Record<string, ProgressStatus> };
 }) {
   const router = useRouter();
   const [order, setOrder] = useState(items);
@@ -113,6 +119,13 @@ export function CollectionItems({
               <X className="size-4" aria-hidden="true" /> Remove
               <span className="visually-hidden"> “{r.title}”</span>
             </Button>
+            <BookmarkButton
+              resourceId={r.id}
+              resourceTitle={r.title}
+              saved={cardState.saved.includes(r.id)}
+              loggedIn
+            />
+            <ProgressControl resourceId={r.id} resourceTitle={r.title} status={cardState.progress[r.id] ?? null} />
           </>
         )}
       />
